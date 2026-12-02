@@ -167,13 +167,13 @@ export default function App() {
     return data;
   };
 
-  // Đồng bộ nền để dữ liệu mới và trạng thái khóa tài khoản có hiệu lực mà không cần F5.
+  // Kiểm tra session nhẹ thường xuyên; chỉ tải toàn bộ dữ liệu định kỳ/ khi quay lại tab.
   useEffect(() => {
     if (!currentUser) return undefined;
     let alive = true;
-    const sync = async () => {
+    const verifySession = async () => {
       try {
-        const data = await request('/api/state');
+        const data = await request('/api/session');
         if (!alive) return;
         if (!data.user || data.user.id !== currentUser.id || !data.user.active) {
           setCurrentUser(null);
@@ -184,8 +184,17 @@ export default function App() {
           setInvoices([]);
           setEmployees([]);
           setAuthError('Tài khoản đã bị khóa hoặc phiên đăng nhập hết hạn. Vui lòng liên hệ quản lý.');
-          return;
         }
+      } catch {
+        // Không đăng xuất khi mạng tạm thời gián đoạn.
+      }
+    };
+    const syncData = async () => {
+      await verifySession();
+      if (!alive) return;
+      try {
+        const data = await request('/api/state');
+        if (!alive || !data.user || data.user.id !== currentUser.id) return;
         setCustomers(data.customers || []);
         setAccounts(data.users || []);
         setBooks(data.products || []);
@@ -195,12 +204,14 @@ export default function App() {
         // Giữ dữ liệu đang hiển thị khi mạng chập chờn; lần đồng bộ tiếp theo sẽ thử lại.
       }
     };
-    const timer = window.setInterval(sync, 15000);
-    window.addEventListener('focus', sync);
+    const sessionTimer = window.setInterval(verifySession, 5000);
+    const dataTimer = window.setInterval(syncData, 30000);
+    window.addEventListener('focus', syncData);
     return () => {
       alive = false;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', sync);
+      window.clearInterval(sessionTimer);
+      window.clearInterval(dataTimer);
+      window.removeEventListener('focus', syncData);
     };
   }, [currentUser?.id]);
 
