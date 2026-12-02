@@ -141,3 +141,29 @@ body { background: #f8f7f4; }
   .heading-actions { gap: 8px; }
   .backup-download { padding: 9px 11px; font-size: 12px; }
 }
+
+/* Filterable book catalog table */
+.book-filter-panel { display:grid; gap:14px; margin:4px 0 18px; padding:16px; border:1px solid var(--line); border-radius:14px; background:#fffafb; }
+.book-filter-search { display:flex; align-items:center; gap:14px; }
+.book-filter-search .work-search { margin:0; flex:1; min-width:0; }
+.book-filter-search > span { color:var(--muted); font-size:12px; white-space:nowrap; }
+.book-filter-controls { display:grid; grid-template-columns:repeat(4,minmax(130px,1fr)) auto; align-items:end; gap:11px; }
+.book-filter-controls label { display:grid; gap:6px; color:#59695e; font-size:12px; font-weight:700; }
+.book-filter-controls select { width:100%; min-width:0; height:40px; padding:8px 10px; border:1px solid #e9dfe0; border-radius:9px; background:#fff; color:var(--ink); }
+.work-card .book-filter-reset { height:40px; padding:8px 12px; white-space:nowrap; background:#fff; border-color:#e6d9dc; color:#68756d; }
+.book-table-wrap { width:100%; overflow-x:auto; border:1px solid var(--line); border-radius:13px; }
+.book-table { width:100%; min-width:920px; border-collapse:collapse; text-align:left; font-size:12px; }
+.book-table th { padding:13px 12px; background:#fbf5f6; color:#65746a; font-weight:750; white-space:nowrap; }
+.book-table td { padding:12px; border-top:1px solid #f0e9e9; color:#526157; vertical-align:middle; }
+.book-table tbody tr:hover { background:#fffafb; }
+.book-code { color:#8a9290!important; font-variant-numeric:tabular-nums; }
+.work-card .book-name-link { max-width:260px; padding:0; border:0; background:transparent; color:#354d3f; font-weight:750; text-align:left; }
+.work-card .book-name-link:hover { color:#c43d70; text-decoration:underline; }
+.book-price { color:#c43d70!important; font-weight:750; white-space:nowrap; }
+.book-stock-in,.book-stock-out { display:inline-flex; padding:5px 9px; border-radius:999px; font-size:11px; font-weight:750; white-space:nowrap; }
+.book-stock-in { background:#eaf6ef; color:#327451; }
+.book-stock-out { background:#fff0f1; color:#b3465c; }
+.work-card .book-edit-button { padding:6px 10px; font-size:11px; }
+.book-table-empty { padding:32px!important; text-align:center; color:var(--muted)!important; }
+@media(max-width:1000px) { .book-filter-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }.book-filter-controls .book-filter-reset { justify-self:start; } }
+@media(max-width:600px) { .book-filter-panel { padding:12px; }.book-filter-search { align-items:stretch; flex-direction:column; gap:8px; }.book-filter-controls { grid-template-columns:1fr 1fr; }.book-filter-controls label { min-width:0; } }
