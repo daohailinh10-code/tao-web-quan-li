@@ -171,7 +171,11 @@ export default function App() {
   useEffect(() => {
     if (!currentUser) return undefined;
     let alive = true;
+    let syncing = false;
+    let verifying = false;
     const verifySession = async () => {
+      if (verifying || document.visibilityState === 'hidden') return;
+      verifying = true;
       try {
         const data = await request('/api/session');
         if (!alive) return;
@@ -187,11 +191,15 @@ export default function App() {
         }
       } catch {
         // Không đăng xuất khi mạng tạm thời gián đoạn.
+      } finally {
+        verifying = false;
       }
     };
     const syncData = async () => {
+      if (syncing || document.visibilityState === 'hidden') return;
+      syncing = true;
       await verifySession();
-      if (!alive) return;
+      if (!alive) { syncing = false; return; }
       try {
         const data = await request('/api/state');
         if (!alive || !data.user || data.user.id !== currentUser.id) return;
@@ -202,16 +210,20 @@ export default function App() {
         setEmployees((data.users || []).filter(user => user.role === 'employee'));
       } catch {
         // Giữ dữ liệu đang hiển thị khi mạng chập chờn; lần đồng bộ tiếp theo sẽ thử lại.
+      } finally {
+        syncing = false;
       }
     };
-    const sessionTimer = window.setInterval(verifySession, 5000);
+    const sessionTimer = window.setInterval(verifySession, 15000);
     const dataTimer = window.setInterval(syncData, 30000);
     window.addEventListener('focus', syncData);
+    document.addEventListener('visibilitychange', syncData);
     return () => {
       alive = false;
       window.clearInterval(sessionTimer);
       window.clearInterval(dataTimer);
       window.removeEventListener('focus', syncData);
+      document.removeEventListener('visibilitychange', syncData);
     };
   }, [currentUser?.id]);
 
