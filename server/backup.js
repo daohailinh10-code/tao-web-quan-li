@@ -99,7 +99,7 @@ export async function exportExcel(db) {
     const columns = records.length ? Object.keys(records[0]) : [];
     const header = columns.length
       ? `<Row>${columns.map(cell).join("")}</Row>`
-      : "<Row><Cell><Data ss:Type=\\"String\\">Không có dữ liệu</Data></Cell></Row>";
+      : "<Row><Cell><Data ss:Type=\"String\">Không có dữ liệu</Data></Cell></Row>";
     const body = records.map(record =>
       `<Row>${columns.map(column => cell(record[column])).join("")}</Row>`
     ).join("");
