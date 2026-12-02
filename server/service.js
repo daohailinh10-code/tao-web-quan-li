@@ -287,7 +287,7 @@ export async function command(db, u, action, b = {}) {
       buyer = await one(db,"SELECT id,name,phone,role,active FROM users WHERE phone=$1",[buyerPhone]);
       if (buyer && (buyer.role !== 'customer' || !buyer.active)) fail("Số điện thoại này không thuộc khách tích điểm đang hoạt động.");
       if (buyer && buyer.name.trim().toLocaleLowerCase('vi') !== buyerName.toLocaleLowerCase('vi')) fail("Tên không khớp với số điện thoại khách đã đăng ký.");
-      if (!buyer) buyer = await one(db,"INSERT INTO users(name,phone,password,role) VALUES($1,$2,$3,'customer') RETURNING id,name,phone",[buyerName,buyerPhone,await hashPassword(randomUUID())]);
+      if (!buyer) fail("Khách hàng chưa có tài khoản thành viên. Hãy tạo hồ sơ và mật khẩu trong mục Khách hàng trước khi tích điểm.");
       if (b.customer_id && Number(b.customer_id) !== buyer.id) fail("Khách tích điểm không khớp.");
     }
     const customerId = buyer?.id || null;
@@ -302,7 +302,17 @@ export async function command(db, u, action, b = {}) {
       lines.push({product_id:p.id,sku:p.sku,name:p.name,price:Number(p.price),quantity});
       total += Number(p.price)*quantity;
     }
-    const order = await one(db,"INSERT INTO orders(user_id,request_key,request_hash,status,recipient,phone,address,lines,total,paid,completed_at,history) VALUES($1,$2,$3,'completed',$4,$5,'Tại cửa hàng',$6,$7,TRUE,NOW(),'[]') RETURNING id",[customerId,`pos-${Date.now()}-${Math.random()}`,digest(json(lines)),buyer?.name || 'Khách lẻ',buyer?.phone || '',json(lines),total]);
+    const grossTotal = total;
+    const redeemPoints = integer(b.redeem_points || 0, "Điểm sử dụng", 0, 1000000);
+    const pointRow = buyer ? await one(db,"SELECT points FROM customer_points WHERE customer_id=$1 FOR UPDATE",[buyer.id]) : null;
+    const availablePoints = Number(pointRow?.points || 0);
+    if (redeemPoints && !buyer) fail("Khách lẻ không sử dụng được điểm thưởng.");
+    if (redeemPoints > availablePoints) fail("Số điểm sử dụng vượt quá điểm hiện có.");
+    const discount = redeemPoints * 1000;
+    if (discount > grossTotal) fail("Giá trị quy đổi điểm không được vượt quá hóa đơn.");
+    const payable = grossTotal - discount;
+    const earned = buyer ? Math.floor(payable * 0.05) : 0;
+    const order = await one(db,"INSERT INTO orders(user_id,request_key,request_hash,status,recipient,phone,address,lines,total,paid,completed_at,history) VALUES($1,$2,$3,'completed',$4,$5,'Tại cửa hàng',$6,$7,TRUE,NOW(),'[]') RETURNING id",[customerId,`pos-${Date.now()}-${Math.random()}`,digest(json({lines,redeemPoints})),buyer?.name || 'Khách lẻ',buyer?.phone || '',json(lines),payable]);
     for (const line of lines) {
       let remaining = line.quantity;
       const positions = await rows(db,"SELECT location_id,quantity FROM stock WHERE product_id=$1 AND quantity>0 ORDER BY location_id",[line.product_id]);
@@ -316,10 +326,13 @@ export async function command(db, u, action, b = {}) {
       }
       if (remaining) fail(`${line.name}: không đủ tồn kho.`,409);
     }
-    const earned = buyer ? Math.floor(total * 0.05) : 0;
-    if (earned) await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,$2) ON CONFLICT(customer_id) DO UPDATE SET points=customer_points.points+$2",[buyer.id,earned]);
-    await audit(db,u,action,`order:${order.id}`,null,{total,customer_id:customerId,earned});
-    return {id:order.id,total,earned,message:"Thanh toán thành công."};
+    let pointsBalance = availablePoints;
+    if (buyer) {
+      pointsBalance = availablePoints - redeemPoints + earned;
+      await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,$2) ON CONFLICT(customer_id) DO UPDATE SET points=GREATEST(0,customer_points.points-$3)+$2",[buyer.id,pointsBalance,redeemPoints]);
+    }
+    await audit(db,u,action,`order:${order.id}`,null,{total:payable,gross_total:grossTotal,discount,customer_id:customerId,redeemed:redeemPoints,earned,points_balance:pointsBalance});
+    return {id:order.id,total:payable,subtotal:grossTotal,discount,redeemed:redeemPoints,earned,points_balance:pointsBalance,message:"Thanh toán thành công."};
   }
   if (action === "stock.receive") {
     owner(u);
