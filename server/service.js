@@ -48,7 +48,7 @@ export async function catalog(db, all = false) {
   return (
     await rows(
       db,
-      `SELECT p.*,c.name category,c.attributes,COALESCE((SELECT SUM(quantity) FROM stock WHERE product_id=p.id),0) actual,COALESCE((SELECT SUM((line->>'quantity')::int) FROM orders o CROSS JOIN LATERAL jsonb_array_elements(o.lines) line WHERE o.status IN ('pending','confirmed') AND (line->>'product_id')::int=p.id),0) reserved FROM products p JOIN categories c ON p.category_id=c.id ${all ? "" : "WHERE p.active AND c.active"} ORDER BY p.id`,
+      `SELECT p.*,c.name category,c.attributes,COALESCE(st.actual,0) actual,COALESCE(rs.reserved,0) reserved FROM products p JOIN categories c ON p.category_id=c.id LEFT JOIN (SELECT product_id,SUM(quantity) actual FROM stock GROUP BY product_id) st ON st.product_id=p.id LEFT JOIN (SELECT (line->>'product_id')::int product_id,SUM((line->>'quantity')::int) reserved FROM orders o CROSS JOIN LATERAL jsonb_array_elements(o.lines) line WHERE o.status IN ('pending','confirmed') GROUP BY (line->>'product_id')::int) rs ON rs.product_id=p.id ${all ? "" : "WHERE p.active AND c.active"} ORDER BY p.id`,
     )
   ).map(publicProduct);
 }
@@ -174,7 +174,7 @@ export async function state(db, u) {
   if (can("orders") || can("shipping"))
     out.orders = await rows(
       db,
-      "SELECT o.*,COALESCE(u.name,'Khách lẻ') customer_name FROM orders o LEFT JOIN users u ON u.id=o.user_id ORDER BY o.id DESC",
+      "SELECT o.*,COALESCE(u.name,o.recipient,'Khách lẻ') customer_name,CASE WHEN o.user_id IS NULL THEN 'Khách lẻ' WHEN cp.customer_id IS NOT NULL THEN 'Thành viên' ELSE 'Khách hàng' END customer_type,COALESCE(cp.points,0) customer_points FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN customer_points cp ON cp.customer_id=u.id ORDER BY o.id DESC",
     );
   if (can("inventory") || can("receiving") || can("shipping")) {
     out.locations = await rows(db, "SELECT * FROM locations ORDER BY id");
@@ -187,9 +187,9 @@ export async function state(db, u) {
   if (can("suppliers") || can("receiving"))
     out.suppliers = await rows(db, "SELECT * FROM suppliers ORDER BY id");
   if (can("customers"))
-    out.customers = (await rows(db, "SELECT u.*,COALESCE(cp.points,0) points FROM users u LEFT JOIN customer_points cp ON cp.customer_id=u.id WHERE u.role='customer' ORDER BY u.id DESC")).map(safeUser);
+    out.customers = (await rows(db, "SELECT u.*,COALESCE(cp.points,0) points,(cp.customer_id IS NOT NULL) is_member FROM users u LEFT JOIN customer_points cp ON cp.customer_id=u.id WHERE u.role='customer' ORDER BY u.id DESC")).map(safeUser);
   if (can("orders"))
-    out.pos_customers = await rows(db, "SELECT u.id,u.name,u.phone,COALESCE(cp.points,0) points FROM users u LEFT JOIN customer_points cp ON cp.customer_id=u.id WHERE u.role='customer' AND u.active ORDER BY u.name");
+    out.pos_customers = await rows(db, "SELECT u.id,u.name,u.phone,COALESCE(cp.points,0) points,(cp.customer_id IS NOT NULL) is_member FROM users u LEFT JOIN customer_points cp ON cp.customer_id=u.id WHERE u.role='customer' AND u.active ORDER BY u.name");
   if (u.role === "owner")
     out.users = (await rows(db, "SELECT * FROM users WHERE NOT demo ORDER BY id")).map(
       safeUser,
@@ -287,7 +287,7 @@ export async function command(db, u, action, b = {}) {
       buyer = await one(db,"SELECT id,name,phone,role,active FROM users WHERE phone=$1",[buyerPhone]);
       if (buyer && (buyer.role !== 'customer' || !buyer.active)) fail("Số điện thoại này không thuộc khách tích điểm đang hoạt động.");
       if (buyer && buyer.name.trim().toLocaleLowerCase('vi') !== buyerName.toLocaleLowerCase('vi')) fail("Tên không khớp với số điện thoại khách đã đăng ký.");
-      if (!buyer) buyer = await one(db,"INSERT INTO users(name,phone,password,role) VALUES($1,$2,$3,'customer') RETURNING id,name,phone",[buyerName,buyerPhone,await hashPassword(randomUUID())]);
+      if (!buyer) buyer = await one(db,"INSERT INTO users(name,phone,password,role) VALUES($1,$2,$3,'customer') RETURNING id,name,phone,role,active",[buyerName,buyerPhone,await hashPassword(b.buyer_password ? password(b.buyer_password) : randomUUID())]);
       if (b.customer_id && Number(b.customer_id) !== buyer.id) fail("Khách tích điểm không khớp.");
     }
     const customerId = buyer?.id || null;
@@ -302,7 +302,17 @@ export async function command(db, u, action, b = {}) {
       lines.push({product_id:p.id,sku:p.sku,name:p.name,price:Number(p.price),quantity});
       total += Number(p.price)*quantity;
     }
-    const order = await one(db,"INSERT INTO orders(user_id,request_key,request_hash,status,recipient,phone,address,lines,total,paid,completed_at,history) VALUES($1,$2,$3,'completed',$4,$5,'Tại cửa hàng',$6,$7,TRUE,NOW(),'[]') RETURNING id",[customerId,`pos-${Date.now()}-${Math.random()}`,digest(json(lines)),buyer?.name || 'Khách lẻ',buyer?.phone || '',json(lines),total]);
+    const grossTotal = total;
+    const redeemPoints = integer(b.redeem_points || 0, "Điểm sử dụng", 0, 1000000);
+    const pointRow = buyer ? await one(db,"SELECT points FROM customer_points WHERE customer_id=$1 FOR UPDATE",[buyer.id]) : null;
+    const availablePoints = Number(pointRow?.points || 0);
+    if (redeemPoints && !buyer) fail("Khách lẻ không sử dụng được điểm thưởng.");
+    if (redeemPoints > availablePoints) fail("Số điểm sử dụng vượt quá điểm hiện có.");
+    const discount = redeemPoints;
+    if (discount > grossTotal) fail("Giá trị quy đổi điểm không được vượt quá hóa đơn.");
+    const payable = grossTotal - discount;
+    const earned = buyer ? Math.floor(payable * 0.05) : 0;
+    const order = await one(db,"INSERT INTO orders(user_id,request_key,request_hash,status,recipient,phone,address,lines,total,paid,completed_at,history) VALUES($1,$2,$3,'completed',$4,$5,'Tại cửa hàng',$6,$7,TRUE,NOW(),'[]') RETURNING id",[customerId,`pos-${Date.now()}-${Math.random()}`,digest(json({lines,redeemPoints})),buyer?.name || 'Khách lẻ',buyer?.phone || '',json(lines),payable]);
     for (const line of lines) {
       let remaining = line.quantity;
       const positions = await rows(db,"SELECT location_id,quantity FROM stock WHERE product_id=$1 AND quantity>0 ORDER BY location_id",[line.product_id]);
@@ -316,10 +326,13 @@ export async function command(db, u, action, b = {}) {
       }
       if (remaining) fail(`${line.name}: không đủ tồn kho.`,409);
     }
-    const earned = buyer ? Math.floor(total * 0.05) : 0;
-    if (earned) await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,$2) ON CONFLICT(customer_id) DO UPDATE SET points=customer_points.points+$2",[buyer.id,earned]);
-    await audit(db,u,action,`order:${order.id}`,null,{total,customer_id:customerId,earned});
-    return {id:order.id,total,earned,message:"Thanh toán thành công."};
+    let pointsBalance = availablePoints;
+    if (buyer) {
+      pointsBalance = availablePoints - redeemPoints + earned;
+      await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,$2) ON CONFLICT(customer_id) DO UPDATE SET points=GREATEST(0,customer_points.points-$3)+$4",[buyer.id,earned,redeemPoints,earned]);
+    }
+    await audit(db,u,action,`order:${order.id}`,null,{total:payable,gross_total:grossTotal,discount,customer_id:customerId,redeemed:redeemPoints,earned,points_balance:pointsBalance});
+    return {id:order.id,total:payable,subtotal:grossTotal,discount,redeemed:redeemPoints,earned,points_balance:pointsBalance,message:"Thanh toán thành công."};
   }
   if (action === "stock.receive") {
     owner(u);
@@ -350,7 +363,8 @@ export async function command(db, u, action, b = {}) {
       result = await one(db, "INSERT INTO users(name,phone,email,address,password,role) VALUES($1,$2,$3,$4,$5,'customer') RETURNING *", [name, phone, email, address, await hashPassword(password(b.password))]);
       await audit(db, u, action, `user:${result.id}`, null, safeUser(result));
     }
-    return safeUser(result);
+    await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,0) ON CONFLICT(customer_id) DO NOTHING", [result.id]);
+    return { ...safeUser(result), is_member: true, points: Number((await one(db, "SELECT points FROM customer_points WHERE customer_id=$1", [result.id]))?.points || 0) };
   }
   if (action === "profile") {
     requireUser(u);

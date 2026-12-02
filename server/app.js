@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { existsSync } from "node:fs";
 import { one } from "./db.js";
 import { command, state, schedule, audit } from "./service.js";
+import { exportExcel } from "./backup.js";
 import {
   text,
   hashPassword,
@@ -176,6 +177,23 @@ export function createApp(db) {
       await db.transaction(async (tx) => state(tx, await current(tx, req))),
     ),
   );
+
+  app.get("/api/backup/excel", async (req, res) => {
+    const user = await db.transaction(tx => current(tx, req));
+    if (!user || user.role !== "owner") fail("Chỉ chủ cửa hàng được sao lưu dữ liệu.", 403);
+    const workbook = await exportExcel(db);
+    const date = new Date().toISOString().slice(0, 10);
+    res.setHeader("Content-Type", "application/vnd.ms-excel; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="pinkbook-backup-${date}.xls"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.send("\uFEFF" + workbook);
+  });
+
+  app.get("/api/session", async (req, res) => {
+    const user = await db.transaction(tx => current(tx, req));
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ user: safeUser(user) });
+  });
 
   app.get("/api/shifts", async (req, res) =>
     res.json(await db.transaction(async tx => schedule(tx, await current(tx, req), req.query.month, req.query.employee_id))),

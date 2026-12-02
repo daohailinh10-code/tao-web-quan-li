@@ -180,3 +180,9 @@ CREATE TABLE IF NOT EXISTS customer_points (
     customer_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     points INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0)
 );
+
+-- Mọi tài khoản khách hàng đã đăng ký là thành viên; khách mua không đăng ký vẫn là khách lẻ.
+INSERT INTO customer_points(customer_id, points)
+SELECT id, 0 FROM users WHERE role = 'customer'
+ON CONFLICT (customer_id) DO NOTHING;
+
