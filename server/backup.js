@@ -1,4 +1,5 @@
-import { rows } from "./db.js";
+import { rows, one } from "./db.js";
+import { readFile } from "node:fs/promises";
 
 // Các bảng nghiệp vụ thực tế trong schema hiện tại. Không xuất sessions vì chứa token đăng nhập.
 export const TABLES = [
@@ -11,7 +12,7 @@ export async function exportData(db) {
   return db.transaction(async (tx) => {
     const tables = {};
     for (const table of TABLES) tables[table] = await rows(tx, `SELECT * FROM "${table}" ORDER BY 1`);
-    return { format: "pinkbook-backup-v2", created_at: new Date().toISOString(), tables };
+    return { format: "nhom31-backup-v1", created_at: new Date().toISOString(), tables };
   });
 }
 
@@ -52,4 +53,63 @@ export async function exportExcel(db) {
  <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Title>PinkBook data backup</Title><Created>${xml(backup.created_at)}</Created></DocumentProperties>
  ${sheets}
 </Workbook>`;
+}
+
+
+const jsonColumns = new Set([
+  "permissions", "attributes", "specs", "lines", "history",
+  "before_data", "after_data",
+]);
+
+// Giữ tương thích với lệnh npm run restore và các bản sao lưu JSON cũ.
+export async function importData(db, payload) {
+  if (!["nhom31-backup-v1", "pinkbook-backup-v2"].includes(payload?.format) || !payload.tables)
+    throw Error("Không đúng định dạng backup.");
+
+  await db.exec(await readFile(new URL("./schema.sql", import.meta.url), "utf8"));
+
+  return db.transaction(async tx => {
+    for (const table of TABLES) {
+      const exists = await one(tx, "SELECT COUNT(*) n FROM information_schema.tables WHERE table_schema='public' AND table_name=$1", [table]);
+      if (!Number(exists?.n)) continue;
+      const count = await one(tx, `SELECT COUNT(*) n FROM "${table}"`);
+      // schema.sql tạo sẵn một dòng cấu hình mặc định; thay bằng cấu hình trong bản sao lưu.
+      if (table === "settings" && Number(count?.n) === 1) {
+        await tx.query("DELETE FROM settings");
+        continue;
+      }
+      if (Number(count?.n) > 0)
+        throw Error("Chỉ khôi phục vào cơ sở dữ liệu trống để tránh ghi đè dữ liệu.");
+    }
+
+    for (const table of TABLES) {
+      const records = payload.tables[table];
+      if (!records) continue;
+      if (!Array.isArray(records)) throw Error("Dữ liệu bảng không hợp lệ: " + table);
+      const allowed = (await rows(tx,
+        "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1",
+        [table]
+      )).map(column => column.column_name);
+
+      for (const record of records) {
+        const columns = Object.keys(record);
+        if (!columns.length || columns.some(column => !allowed.includes(column)))
+          throw Error("Cột không hợp lệ trong bảng " + table);
+        const values = columns.map(column => {
+          const value = record[column];
+          return jsonColumns.has(column) && value !== null && typeof value === "object"
+            ? JSON.stringify(value) : value;
+        });
+        await tx.query(
+          `INSERT INTO "${table}"(${columns.map(c => `"${c}"`).join(",")}) VALUES(${columns.map((_, i) => "$" + (i + 1)).join(",")})`,
+          values
+        );
+      }
+      if (allowed.includes("id") && table !== "settings") {
+        const max = Number((await one(tx, `SELECT COALESCE(MAX(id),0) n FROM "${table}"`))?.n || 0);
+        await tx.query("SELECT setval(pg_get_serial_sequence($1,'id'),$2,$3)", [table, max || 1, max > 0]);
+      }
+    }
+    return { tables: TABLES.length };
+  });
 }
