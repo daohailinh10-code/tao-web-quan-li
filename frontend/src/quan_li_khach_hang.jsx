@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, UserPlus } from 'lucide-react';
 
-const blank = { name: '', phone: '', email: '', address: '', password: '' };
+const blank = { name: '', phone: '', email: '', address: '' };
 
 export default function QuanLyKhachHang({ customers = [], refreshPeople, request, canManage }) {
   const [search, setSearch] = useState('');
@@ -14,7 +14,7 @@ export default function QuanLyKhachHang({ customers = [], refreshPeople, request
 
   const edit = customer => {
     setEditing(customer);
-    setForm({ name: customer.name || '', phone: customer.phone || '', email: customer.email || '', address: customer.address || '', password: '' });
+    setForm({ name: customer.name || '', phone: customer.phone || '', email: customer.email || '', address: customer.address || '' });
     setError(''); setMessage('');
   };
   const save = async event => {
@@ -41,7 +41,6 @@ export default function QuanLyKhachHang({ customers = [], refreshPeople, request
       <label>Số điện thoại<input type="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} required /></label>
       <label>Email<input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>
       <label>Địa chỉ<input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} maxLength={500} /></label>
-      {!editing.id && <label>Mật khẩu tài khoản khách hàng<input type="password" minLength={10} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required /></label>}
       <button type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu khách hàng'}</button>
     </form>}
   </div>;
