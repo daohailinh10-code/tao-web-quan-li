@@ -1,115 +1,55 @@
-import { rows, one } from "./db.js";
-import { readFile } from "node:fs/promises";
+import { rows } from "./db.js";
 
-// Danh sách các bảng đồng bộ chuẩn cho hệ thống Quản lý Sách (PinkBook)
+// Các bảng nghiệp vụ thực tế trong schema hiện tại. Không xuất sessions vì chứa token đăng nhập.
 export const TABLES = [
-  "users",
-  "categories",
-  "suppliers",
-  "products",
-  "stock",
-  "customers",
-  "memberships",
-  "orders",
-  "order_items",
-  "employees",
-  "attendances",
-  "salaries",
-  "vouchers",
-  "movements",
-  "audit",
-  "settings",
+  "users", "categories", "suppliers", "locations", "products", "stock",
+  "carts", "boms", "orders", "vouchers", "movements", "audit",
+  "settings", "work_shifts", "customer_points",
 ];
-
-const jsonColumns = new Set([
-  "permissions",
-  "attributes",
-  "specs",
-  "lines",
-  "history",
-  "before_data",
-  "after_data",
-]);
 
 export async function exportData(db) {
   return db.transaction(async (tx) => {
     const tables = {};
-    for (const t of TABLES) {
-      // Đảm bảo bảng tồn tại hoặc tránh lỗi nếu bảng trống/chưa khởi tạo schema đầy đủ
-      try {
-        tables[t] = await rows(tx, `SELECT * FROM ${t}`);
-      } catch (e) {
-        tables[t] = [];
-      }
-    }
-    return {
-      format: "nhom31-backup-v1",
-      created_at: new Date().toISOString(),
-      tables,
-    };
+    for (const table of TABLES) tables[table] = await rows(tx, `SELECT * FROM "${table}" ORDER BY 1`);
+    return { format: "pinkbook-backup-v2", created_at: new Date().toISOString(), tables };
   });
 }
 
-export async function importData(db, payload) {
-  if (payload.format !== "nhom31-backup-v1" || !payload.tables)
-    throw Error("Không đúng định dạng backup.");
+const xml = value => String(value ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
-  await db.exec(
-    await readFile(new URL("./schema.sql", import.meta.url), "utf8"),
-  );
+const cell = value => {
+  if (value === null || value === undefined) return "<Cell><Data ss:Type=\"String\"></Data></Cell>";
+  if (typeof value === "number" && Number.isFinite(value))
+    return `<Cell><Data ss:Type="Number">${value}</Data></Cell>`;
+  if (typeof value === "boolean")
+    return `<Cell><Data ss:Type="String">${value ? "Có" : "Không"}</Data></Cell>`;
+  const text = typeof value === "object" ? JSON.stringify(value) : String(value);
+  return `<Cell><Data ss:Type="String">${xml(text)}</Data></Cell>`;
+};
 
-  return db.transaction(async (tx) => {
-    for (const t of TABLES) {
-      try {
-        const countRes = await one(tx, `SELECT COUNT(*) n FROM ${t}`);
-        if (countRes && Number(countRes.n) > 0) {
-          throw Error("Chỉ khôi phục vào cơ sở dữ liệu trống để tránh mất dữ liệu.");
-        }
-      } catch (e) {
-        // Bỏ qua nếu bảng chưa được tạo trong schema cũ
-        continue;
-      }
-    }
-
-    for (const t of TABLES) {
-      if (!payload.tables[t]) continue;
-      if (!Array.isArray(payload.tables[t])) throw Error("Thiếu dữ liệu bảng " + t);
-
-      const allowed = (
-        await rows(
-          tx,
-          "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1",
-          [t],
-        )
-      ).map((x) => x.column_name);
-
-      for (const row of payload.tables[t]) {
-        const keys = Object.keys(row);
-        if (keys.some((k) => !allowed.includes(k)))
-          throw Error("Cột không hợp lệ trong bảng " + t);
-
-        const values = keys.map((k) =>
-          jsonColumns.has(k) && row[k] !== null
-            ? JSON.stringify(row[k])
-            : row[k],
-        );
-
-        await tx.query(
-          `INSERT INTO ${t}(${keys.join(",")}) VALUES(${keys.map((_, i) => "$" + (i + 1)).join(",")})`,
-          values,
-        );
-      }
-
-      if (allowed.includes("id") && t !== "settings") {
-        const mResult = await one(tx, `SELECT COALESCE(MAX(id),0) n FROM ${t}`);
-        const m = Number(mResult?.n || 0);
-        await tx.query("SELECT setval(pg_get_serial_sequence($1,'id'),$2,$3)", [
-          t,
-          m || 1,
-          m > 0,
-        ]);
-      }
-    }
-    return { tables: TABLES.length };
-  });
+// SpreadsheetML 2003: Excel mở trực tiếp được, mỗi bảng là một worksheet.
+export async function exportExcel(db) {
+  const backup = await exportData(db);
+  const sheets = Object.entries(backup.tables).map(([name, records]) => {
+    const columns = records.length ? Object.keys(records[0]) : [];
+    const header = columns.length
+      ? `<Row>${columns.map(cell).join("")}</Row>`
+      : "<Row><Cell><Data ss:Type=\"String\">Không có dữ liệu</Data></Cell></Row>";
+    const body = records.map(record =>
+      `<Row>${columns.map(column => cell(record[column])).join("")}</Row>`
+    ).join("");
+    return `<Worksheet ss:Name="${xml(name.slice(0,31))}"><Table>${header}${body}</Table></Worksheet>`;
+  }).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:html="http://www.w3.org/TR/REC-html40">
+ <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Title>PinkBook data backup</Title><Created>${xml(backup.created_at)}</Created></DocumentProperties>
+ ${sheets}
+</Workbook>`;
 }
