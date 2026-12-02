@@ -189,6 +189,12 @@ export function createApp(db) {
     res.send("\uFEFF" + workbook);
   });
 
+  app.get("/api/session", async (req, res) => {
+    const user = await db.transaction(tx => current(tx, req));
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ user: safeUser(user) });
+  });
+
   app.get("/api/shifts", async (req, res) =>
     res.json(await db.transaction(async tx => schedule(tx, await current(tx, req), req.query.month, req.query.employee_id))),
   );
