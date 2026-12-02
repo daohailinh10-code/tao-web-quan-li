@@ -130,7 +130,7 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
 
     const savedCustomer = await fetch(`${baseUrl}/api/action/customer.save`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: cookie },
-      body: JSON.stringify({ name: 'Khách thử', phone: '0987654321', email: '', address: 'Hà Nội', password: 'Customer-Test-22!' })
+      body: JSON.stringify({ name: 'Khách thử', phone: '0987654321', email: '', address: 'Hà Nội' })
     });
     assert.equal(savedCustomer.status, 200);
     const customer = await savedCustomer.json();
@@ -176,6 +176,20 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal((await newMemberSale.json()).earned, 2500);
     const createdMemberState = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
     assert.equal(createdMemberState.customers.find(user => user.phone === '0934567890').points, 2500);
+    const redeemedSale = await fetch(`${baseUrl}/api/action/pos.sale`, {
+      method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
+      body: JSON.stringify({ buyer_name: customer.name, buyer_phone: customer.phone, redeem_points: 2000, lines: [{ product_id: book.id, quantity: 1 }] })
+    });
+    assert.equal(redeemedSale.status, 200);
+    const redeemedReceipt = await redeemedSale.json();
+    assert.equal(redeemedReceipt.subtotal, 50000);
+    assert.equal(redeemedReceipt.discount, 2000);
+    assert.equal(redeemedReceipt.total, 48000);
+    assert.equal(redeemedReceipt.redeemed, 2000);
+    assert.equal(redeemedReceipt.earned, 2400);
+    assert.equal(redeemedReceipt.points_balance, 5400);
+    const afterRedemption = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
+    assert.equal(afterRedemption.customers.find(user => user.id === customer.id).points, 5400);
     const updatedCustomer = await fetch(`${baseUrl}/api/action/customer.save`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: cookie },
       body: JSON.stringify({ id: customer.id, version: customer.version, name: 'Khách đã sửa', phone: customer.phone, email: '', address: 'Hải Phòng' })
