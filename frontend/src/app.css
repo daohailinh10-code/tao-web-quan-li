@@ -128,3 +128,15 @@ body { background: #f8f7f4; }
   .login-form-wrap { min-height: 100vh; padding: 28px; }
   .login-mobile-brand { display: flex; align-items: center; gap: 8px; color: #c94a75; font-size: 19px; font-weight: 800; margin-bottom: 56px; }
 }
+
+
+/* Backup and customer membership indicators */
+.heading-actions { display: flex; align-items: center; gap: 14px; }
+.backup-download { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
+.member-pill,.guest-pill { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.member-pill { color: #a52b5b; background: #ffe5ee; }
+.guest-pill { color: #667085; background: #f1f3f5; }
+@media (max-width: 700px) {
+  .heading-actions { gap: 8px; }
+  .backup-download { padding: 9px 11px; font-size: 12px; }
+}
