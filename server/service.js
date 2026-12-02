@@ -308,7 +308,7 @@ export async function command(db, u, action, b = {}) {
     const availablePoints = Number(pointRow?.points || 0);
     if (redeemPoints && !buyer) fail("Khách lẻ không sử dụng được điểm thưởng.");
     if (redeemPoints > availablePoints) fail("Số điểm sử dụng vượt quá điểm hiện có.");
-    const discount = redeemPoints * 1000;
+    const discount = redeemPoints;
     if (discount > grossTotal) fail("Giá trị quy đổi điểm không được vượt quá hóa đơn.");
     const payable = grossTotal - discount;
     const earned = buyer ? Math.floor(payable * 0.05) : 0;
