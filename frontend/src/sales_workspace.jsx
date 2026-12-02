@@ -22,13 +22,6 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
     localStorage.setItem(draftKey, JSON.stringify({ version: 1, cart, buyerMode, buyerName, buyerPhone, redeemPoints, savedAt: Date.now() }));
   }, [draftKey, cart, buyerMode, buyerName, buyerPhone, redeemPoints]);
 
-  // Lưu nháp cục bộ để chuyển trang hoặc tải lại vẫn tiếp tục được đơn đang làm.
-  useEffect(() => {
-    const hasDraft = cart.length > 0 || buyerName.trim() || buyerPhone.trim() || Number(redeemPoints) > 0;
-    if (!hasDraft) { localStorage.removeItem(draftKey); return; }
-    localStorage.setItem(draftKey, JSON.stringify({ version: 1, cart, buyerMode, buyerName, buyerPhone, redeemPoints, savedAt: Date.now() }));
-  }, [draftKey, cart, buyerMode, buyerName, buyerPhone, redeemPoints]);
-
   const books = data.products || [];
   const customers = data.pos_customers || [];
   const total = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
