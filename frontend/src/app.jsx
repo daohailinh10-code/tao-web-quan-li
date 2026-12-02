@@ -146,6 +146,24 @@ function AccountApproval({ accounts, refreshPeople, request }) {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('sach');
+  const posDraftKey = `pinkbook:pos-draft:${currentUser?.id || 'guest'}`;
+
+  const navigateToSection = section => {
+    if (activeTab === 'banhang' && section.id !== 'banhang') {
+      let hasDraft = false;
+      try {
+        const draft = JSON.parse(localStorage.getItem(posDraftKey) || 'null');
+        hasDraft = Boolean(draft && (draft.cart?.length || draft.buyerName || draft.buyerPhone || Number(draft.redeemPoints || 0) > 0));
+      } catch { localStorage.removeItem(posDraftKey); }
+      if (hasDraft) {
+        const keep = window.confirm('Bạn có muốn lưu đơn hàng này không?\\n\\nChọn OK để lưu tiến trình và tiếp tục khi quay lại trang Thanh toán.\\nChọn Hủy để bỏ đơn đang làm.');
+        if (!keep) localStorage.removeItem(posDraftKey);
+      }
+    }
+    setActiveTab(section.id);
+    setMenuOpen(false);
+    if (section.id === 'thongke') refreshPeople().catch(error => setAuthError(error.message));
+  };
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
@@ -287,7 +305,7 @@ export default function App() {
         <nav className="side-nav" aria-label="Điều hướng chính">
           {visibleSections.map(section => {
             const Icon = section.icon;
-            return <button key={section.id} className={`nav-item ${activeTab === section.id ? 'is-active' : ''}`} aria-current={activeTab === section.id ? 'page' : undefined} onClick={() => { setActiveTab(section.id); setMenuOpen(false); if (section.id === 'thongke') refreshPeople().catch(error => setAuthError(error.message)); }}><Icon size={19} strokeWidth={1.9} /><span>{section.label}</span>{activeTab === section.id && <ChevronRight size={16} className="nav-arrow" />}</button>;
+            return <button key={section.id} className={`nav-item ${activeTab === section.id ? 'is-active' : ''}`} aria-current={activeTab === section.id ? 'page' : undefined} onClick={() => navigateToSection(section)}><Icon size={19} strokeWidth={1.9} /><span>{section.label}</span>{activeTab === section.id && <ChevronRight size={16} className="nav-arrow" />}</button>;
           })}
         </nav>
         <div className="sidebar-bottom">
@@ -305,7 +323,7 @@ export default function App() {
           {authError && <div className="form-error workspace-error" role="alert">{authError}</div>}
           {currentUser.demo && <div className="demo-banner">Bạn đang xem bản dùng thử nhân viên. Thao tác lưu dữ liệu và thanh toán được khóa; hãy đăng ký tài khoản để sử dụng thật.</div>}
           {active.id === 'sach' && <BookWorkspace user={currentUser} />}
-          {active.id === 'banhang' && <SalesWorkspace demo={currentUser.demo} />}
+          {active.id === 'banhang' && <SalesWorkspace demo={currentUser.demo} draftKey={posDraftKey} />}
           {active.id === 'khachhang' && <QuanLyKhachHang customers={customers} refreshPeople={refreshPeople} request={request} canManage={!currentUser.demo} />}
           {active.id === 'nhanvien' && <><AccountApproval accounts={accounts} refreshPeople={refreshPeople} request={request} /><StaffWorkspace /></>}
           {active.id === 'chamcong' && <StaffWorkspace self currentUser={currentUser} />}
