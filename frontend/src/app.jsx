@@ -154,10 +154,7 @@ export default function App() {
         hasDraft = Boolean(draft && (draft.cart?.length || draft.buyerName || draft.buyerPhone || Number(draft.redeemPoints || 0) > 0));
       } catch { localStorage.removeItem(posDraftKey); }
       if (hasDraft) {
-        const keep = window.confirm('Bạn có muốn lưu đơn hàng này không?\
-\
-Chọn OK để lưu tiến trình và tiếp tục khi quay lại trang Thanh toán.\
-Chọn Hủy để bỏ đơn đang làm.');
+        const keep = window.confirm('Bạn có muốn lưu đơn hàng này không?\\n\\nChọn OK để lưu tiến trình và tiếp tục khi quay lại trang Thanh toán.\\nChọn Hủy để bỏ đơn đang làm.');
         if (!keep) localStorage.removeItem(posDraftKey);
       }
     }
