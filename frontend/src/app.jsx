@@ -146,8 +146,6 @@ function AccountApproval({ accounts, refreshPeople, request }) {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('sach');
-  const posDraftKey = `pinkbook:pos-draft:${currentUser?.id || 'guest'}`;
-
   const navigateToSection = section => {
     if (activeTab === 'banhang' && section.id !== 'banhang') {
       let hasDraft = false;
@@ -168,6 +166,7 @@ Chọn Hủy để bỏ đơn đang làm.');
     if (section.id === 'thongke') refreshPeople().catch(error => setAuthError(error.message));
   };
   const [currentUser, setCurrentUser] = useState(null);
+  const posDraftKey = `pinkbook:pos-draft:${currentUser?.id || 'guest'}`;
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
@@ -235,8 +234,8 @@ Chọn Hủy để bỏ đơn đang làm.');
         syncing = false;
       }
     };
-    const sessionTimer = window.setInterval(verifySession, 30000);
-    const dataTimer = window.setInterval(syncData, 90000);
+    const sessionTimer = window.setInterval(verifySession, 15000);
+    const dataTimer = window.setInterval(syncData, 30000);
     window.addEventListener('focus', syncData);
     document.addEventListener('visibilitychange', syncData);
     return () => {
