@@ -174,7 +174,7 @@ export async function state(db, u) {
   if (can("orders") || can("shipping"))
     out.orders = await rows(
       db,
-      "SELECT o.*,COALESCE(u.name,'Khách lẻ') customer_name FROM orders o LEFT JOIN users u ON u.id=o.user_id ORDER BY o.id DESC",
+      "SELECT o.*,COALESCE(u.name,o.recipient,'Khách lẻ') customer_name,CASE WHEN o.user_id IS NULL THEN 'Khách lẻ' WHEN cp.customer_id IS NOT NULL THEN 'Thành viên' ELSE 'Khách hàng' END customer_type,COALESCE(cp.points,0) customer_points FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN customer_points cp ON cp.customer_id=u.id ORDER BY o.id DESC",
     );
   if (can("inventory") || can("receiving") || can("shipping")) {
     out.locations = await rows(db, "SELECT * FROM locations ORDER BY id");
