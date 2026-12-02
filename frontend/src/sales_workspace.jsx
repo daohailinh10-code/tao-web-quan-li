@@ -24,7 +24,7 @@ export default function SalesWorkspace({ demo = false }) {
   const customer = samePhone && samePhone.is_member && samePhone.name.trim().toLocaleLowerCase('vi') === name.toLocaleLowerCase('vi') ? samePhone : null;
   const nameMismatch = samePhone && samePhone.name.trim().toLocaleLowerCase('vi') !== name.toLocaleLowerCase('vi');
   const validMember = name.length > 0 && /^\d{9,15}$/.test(phone.replace(/[\s+()-]/g, '')) && !nameMismatch && (Boolean(customer) || (!samePhone && buyerPassword.length >= 10));
-  const discount = buyerMode === 'member' ? Number(redeemPoints || 0) * 1000 : 0;
+  const discount = buyerMode === 'member' ? Number(redeemPoints || 0) : 0;
   const payable = Math.max(0, total - discount);
   const earnedPoints = buyerMode === 'member' ? Math.floor(payable * 0.05) : 0;
 
@@ -74,12 +74,12 @@ export default function SalesWorkspace({ demo = false }) {
         {nameMismatch && <div className="form-error">Tên chưa khớp với khách đã đăng ký bằng số điện thoại này.</div>}
         <div className="customer-receipt"><p><span>Điểm hiện có</span><strong>{customer?.points || 0}</strong></p><p><span>Điểm nhận sau hóa đơn (5%)</span><strong>+{earnedPoints}</strong></p></div>
         {!samePhone && <label>Mật khẩu tài khoản thành viên (tối thiểu 10 ký tự)<input type="password" minLength="10" autoComplete="new-password" value={buyerPassword} onChange={e => setBuyerPassword(e.target.value)} placeholder="Tạo mật khẩu cho khách hàng" required /></label>}
-        {customer && <label>Điểm muốn sử dụng (1 điểm = 1.000đ)<input type="number" min="0" max={customer.points || 0} step="1" value={redeemPoints} onChange={e => setRedeemPoints(Math.max(0, Number(e.target.value) || 0))} /></label>}
+        {customer && <label>Điểm muốn sử dụng (1 điểm = 1đ)<input type="number" min="0" max={customer.points || 0} step="1" value={redeemPoints} onChange={e => setRedeemPoints(Math.max(0, Number(e.target.value) || 0))} /></label>}
         {customer && Number(redeemPoints) > 0 && <p className="work-hint">Giảm giá: {moneyText(discount)} · Còn lại: {moneyText(payable)}</p>}
       </> : <p className="work-hint">Khách lẻ không tích điểm.</p>}
       <p className="grand-total">Tổng thanh toán <strong>{moneyText(payable)}</strong></p>
       <button className="primary" disabled={demo || !cart.length || (buyerMode === 'member' && (!validMember || discount > total || Number(redeemPoints) > Number(customer?.points || 0)))} onClick={pay}>Thanh toán</button>
-      <p className="work-hint">Thành viên nhận điểm bằng 5% giá trị thanh toán (làm tròn xuống). Mỗi điểm đổi được 1.000đ.</p>
+      <p className="work-hint">Thành viên nhận điểm bằng 5% giá trị thanh toán (làm tròn xuống). Mỗi điểm đổi được 1đ.</p>
     </section>
   </div>;
 }
