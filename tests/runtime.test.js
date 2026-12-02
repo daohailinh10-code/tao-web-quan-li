@@ -96,6 +96,15 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(clocked.status, 200);
     const visibleToOwner = await (await fetch(`${baseUrl}/api/shifts?month=${workDate.slice(0,7)}&employee_id=${employee.id}`, { headers: { Cookie: cookie } })).json();
     assert.ok(visibleToOwner[0].check_in);
+    const excelResponse = await fetch(`${baseUrl}/api/backup/excel`, { headers: { Cookie: cookie } });
+    assert.equal(excelResponse.status, 200);
+    const excel = await excelResponse.text();
+    assert.match(excel, /Tong hop cham cong/);
+    assert.match(excel, /Chi tiet cham cong/);
+    assert.match(excel, /Tổng số công/);
+    assert.match(excel, /Tổng giờ làm thực tế/);
+    assert.match(excel, /Nhân viên thử/);
+
     const secondEmployee = await fetch(`${baseUrl}/api/action/user.save`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: cookie },
       body: JSON.stringify({ name: 'Nhân viên tự chấm', phone: '0912345679', password: 'Employee-Second-22!' })
