@@ -250,7 +250,7 @@ export default function ThongKe({
                           {getValue(invoice, ['id', 'maHD', 'invoiceId'], '---')}
                         </td>
                         <td className="p-3">
-                          {getValue(invoice, ['customerName', 'tenKhachHang'], 'Khách lẻ')}
+                          <div>{getValue(invoice, ['customer_name', 'customerName', 'tenKhachHang'], 'Khách lẻ')}</div><span className="text-xs text-gray-400">{getValue(invoice, ['customer_type'], 'Khách lẻ')}</span>
                         </td>
                         <td className="p-3">
                           {getDate(invoice)?.toLocaleDateString('vi-VN') || '---'}
