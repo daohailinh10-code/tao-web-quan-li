@@ -287,7 +287,7 @@ export async function command(db, u, action, b = {}) {
       buyer = await one(db,"SELECT id,name,phone,role,active FROM users WHERE phone=$1",[buyerPhone]);
       if (buyer && (buyer.role !== 'customer' || !buyer.active)) fail("Số điện thoại này không thuộc khách tích điểm đang hoạt động.");
       if (buyer && buyer.name.trim().toLocaleLowerCase('vi') !== buyerName.toLocaleLowerCase('vi')) fail("Tên không khớp với số điện thoại khách đã đăng ký.");
-      if (!buyer) buyer = await one(db,"INSERT INTO users(name,phone,password,role) VALUES($1,$2,$3,'customer') RETURNING id,name,phone,role,active",[buyerName,buyerPhone,await hashPassword(b.buyer_password ? password(b.buyer_password) : randomUUID())]);
+      if (!buyer) buyer = await one(db,"INSERT INTO users(name,phone,password,role) VALUES($1,$2,$3,'customer') RETURNING id,name,phone,role,active",[buyerName,buyerPhone,await hashPassword(randomUUID())]);
       if (b.customer_id && Number(b.customer_id) !== buyer.id) fail("Khách tích điểm không khớp.");
     }
     const customerId = buyer?.id || null;
@@ -304,6 +304,7 @@ export async function command(db, u, action, b = {}) {
     }
     const grossTotal = total;
     const redeemPoints = integer(b.redeem_points || 0, "Điểm sử dụng", 0, 1000000);
+    if (buyer) await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,0) ON CONFLICT(customer_id) DO NOTHING",[buyer.id]);
     const pointRow = buyer ? await one(db,"SELECT points FROM customer_points WHERE customer_id=$1 FOR UPDATE",[buyer.id]) : null;
     const availablePoints = Number(pointRow?.points || 0);
     if (redeemPoints && !buyer) fail("Khách lẻ không sử dụng được điểm thưởng.");
@@ -360,7 +361,7 @@ export async function command(db, u, action, b = {}) {
       result = await one(db, "UPDATE users SET name=$1,phone=$2,email=$3,address=$4,version=version+1 WHERE id=$5 RETURNING *", [name, phone, email, address, old.id]);
       await audit(db, u, action, `user:${result.id}`, safeUser(old), safeUser(result));
     } else {
-      result = await one(db, "INSERT INTO users(name,phone,email,address,password,role) VALUES($1,$2,$3,$4,$5,'customer') RETURNING *", [name, phone, email, address, await hashPassword(password(b.password))]);
+      result = await one(db, "INSERT INTO users(name,phone,email,address,password,role) VALUES($1,$2,$3,$4,$5,'customer') RETURNING *", [name, phone, email, address, await hashPassword(randomUUID())]);
       await audit(db, u, action, `user:${result.id}`, null, safeUser(result));
     }
     await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,0) ON CONFLICT(customer_id) DO NOTHING", [result.id]);
