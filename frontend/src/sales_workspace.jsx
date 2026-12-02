@@ -1,18 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import { api, moneyText } from './store_api.js';
 
-export default function SalesWorkspace({ demo = false }) {
+export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-draft:guest' }) {
   const [data, setData] = useState({ products: [], pos_customers: [] });
-  const [cart, setCart] = useState([]);
+  const [initialDraft] = useState(() => { try { return JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch { return null; } });
+  const [cart, setCart] = useState(() => initialDraft?.cart || []);
   const [query, setQuery] = useState('');
-  const [buyerMode, setBuyerMode] = useState('guest');
-  const [buyerName, setBuyerName] = useState('');
-  const [buyerPhone, setBuyerPhone] = useState('');
-  const [redeemPoints, setRedeemPoints] = useState(0);
+  const [buyerMode, setBuyerMode] = useState(() => initialDraft?.buyerMode || 'guest');
+  const [buyerName, setBuyerName] = useState(() => initialDraft?.buyerName || '');
+  const [buyerPhone, setBuyerPhone] = useState(() => initialDraft?.buyerPhone || '');
+  const [redeemPoints, setRedeemPoints] = useState(() => Number(initialDraft?.redeemPoints || 0));
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const load = async () => setData(await api('/api/state'));
   useEffect(() => { load().catch(e => setError(e.message)); }, []);
+
+  // Lưu nháp cục bộ để chuyển trang hoặc tải lại vẫn tiếp tục được đơn đang làm.
+  useEffect(() => {
+    const hasDraft = cart.length > 0 || buyerName.trim() || buyerPhone.trim() || Number(redeemPoints) > 0;
+    if (!hasDraft) { localStorage.removeItem(draftKey); return; }
+    localStorage.setItem(draftKey, JSON.stringify({ version: 1, cart, buyerMode, buyerName, buyerPhone, redeemPoints, savedAt: Date.now() }));
+  }, [draftKey, cart, buyerMode, buyerName, buyerPhone, redeemPoints]);
+
+  // Lưu nháp cục bộ để chuyển trang hoặc tải lại vẫn tiếp tục được đơn đang làm.
+  useEffect(() => {
+    const hasDraft = cart.length > 0 || buyerName.trim() || buyerPhone.trim() || Number(redeemPoints) > 0;
+    if (!hasDraft) { localStorage.removeItem(draftKey); return; }
+    localStorage.setItem(draftKey, JSON.stringify({ version: 1, cart, buyerMode, buyerName, buyerPhone, redeemPoints, savedAt: Date.now() }));
+  }, [draftKey, cart, buyerMode, buyerName, buyerPhone, redeemPoints]);
 
   const books = data.products || [];
   const customers = data.pos_customers || [];
@@ -45,7 +60,11 @@ export default function SalesWorkspace({ demo = false }) {
         lines: cart.map(item => ({ product_id: item.id, quantity: item.quantity }))
       });
       setCart([]);
+      setBuyerMode('guest');
+      setBuyerName('');
+      setBuyerPhone('');
       setRedeemPoints(0);
+      localStorage.removeItem(draftKey);
       setNotice(`Hóa đơn #${result.id} đã thanh toán ${moneyText(result.total)}.${buyerMode === 'member' ? ` Đã dùng ${result.redeemed} điểm, nhận ${result.earned} điểm mới.` : ''}`);
       await load();
     } catch (cause) { setError(cause.message); }
