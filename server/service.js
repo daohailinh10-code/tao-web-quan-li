@@ -329,7 +329,7 @@ export async function command(db, u, action, b = {}) {
     let pointsBalance = availablePoints;
     if (buyer) {
       pointsBalance = availablePoints - redeemPoints + earned;
-      await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,$2) ON CONFLICT(customer_id) DO UPDATE SET points=GREATEST(0,customer_points.points-$3)+$2",[buyer.id,pointsBalance,redeemPoints]);
+      await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,$2) ON CONFLICT(customer_id) DO UPDATE SET points=GREATEST(0,customer_points.points-$3)+$4",[buyer.id,earned,redeemPoints,earned]);
     }
     await audit(db,u,action,`order:${order.id}`,null,{total:payable,gross_total:grossTotal,discount,customer_id:customerId,redeemed:redeemPoints,earned,points_balance:pointsBalance});
     return {id:order.id,total:payable,subtotal:grossTotal,discount,redeemed:redeemPoints,earned,points_balance:pointsBalance,message:"Thanh toán thành công."};
