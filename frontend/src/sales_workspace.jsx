@@ -8,6 +8,7 @@ export default function SalesWorkspace({ demo = false }) {
   const [buyerMode, setBuyerMode] = useState('guest');
   const [buyerName, setBuyerName] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
+  const [buyerPassword, setBuyerPassword] = useState('');
   const [redeemPoints, setRedeemPoints] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -22,7 +23,7 @@ export default function SalesWorkspace({ demo = false }) {
   const samePhone = customers.find(c => c.phone === phone);
   const customer = samePhone && samePhone.is_member && samePhone.name.trim().toLocaleLowerCase('vi') === name.toLocaleLowerCase('vi') ? samePhone : null;
   const nameMismatch = samePhone && samePhone.name.trim().toLocaleLowerCase('vi') !== name.toLocaleLowerCase('vi');
-  const validMember = Boolean(customer) && name.length > 0 && /^\d{9,15}$/.test(phone.replace(/[\s+()-]/g, ''));
+  const validMember = name.length > 0 && /^\d{9,15}$/.test(phone.replace(/[\s+()-]/g, '')) && !nameMismatch && (Boolean(customer) || (!samePhone && buyerPassword.length >= 10));
   const discount = buyerMode === 'member' ? Number(redeemPoints || 0) * 1000 : 0;
   const payable = Math.max(0, total - discount);
   const earnedPoints = buyerMode === 'member' ? Math.floor(payable * 0.05) : 0;
@@ -41,11 +42,12 @@ export default function SalesWorkspace({ demo = false }) {
     if (buyerMode === 'member' && Number(redeemPoints) > Number(customer?.points || 0)) { setError('Số điểm sử dụng vượt quá điểm hiện có.'); return; }
     try {
       const result = await api('/api/action/pos.sale', {
-        ...(buyerMode === 'member' ? { buyer_name: name, buyer_phone: phone, redeem_points: Number(redeemPoints || 0) } : {}),
+        ...(buyerMode === 'member' ? { buyer_name: name, buyer_phone: phone, buyer_password: !samePhone ? buyerPassword : undefined, redeem_points: Number(redeemPoints || 0) } : {}),
         lines: cart.map(item => ({ product_id: item.id, quantity: item.quantity }))
       });
       setCart([]);
       setRedeemPoints(0);
+      setBuyerPassword('');
       setNotice(`Hóa đơn #${result.id} đã thanh toán ${moneyText(result.total)}.${buyerMode === 'member' ? ` Đã dùng ${result.redeemed} điểm, nhận ${result.earned} điểm mới.` : ''}`);
       await load();
     } catch (cause) { setError(cause.message); }
@@ -71,7 +73,7 @@ export default function SalesWorkspace({ demo = false }) {
         <label>Số điện thoại<input required type="tel" inputMode="tel" autoComplete="tel" value={buyerPhone} onChange={e => setBuyerPhone(e.target.value)} placeholder="Nhập số điện thoại" /></label>
         {nameMismatch && <div className="form-error">Tên chưa khớp với khách đã đăng ký bằng số điện thoại này.</div>}
         <div className="customer-receipt"><p><span>Điểm hiện có</span><strong>{customer?.points || 0}</strong></p><p><span>Điểm nhận sau hóa đơn (5%)</span><strong>+{earnedPoints}</strong></p></div>
-        {!samePhone && <p className="work-hint">Chưa có hồ sơ thành viên. Hãy tạo khách hàng và mật khẩu tại mục Khách hàng trước khi thanh toán tích điểm.</p>}
+        {!samePhone && <label>Mật khẩu tài khoản thành viên (tối thiểu 10 ký tự)<input type="password" minLength="10" autoComplete="new-password" value={buyerPassword} onChange={e => setBuyerPassword(e.target.value)} placeholder="Tạo mật khẩu cho khách hàng" required /></label>}
         {customer && <label>Điểm muốn sử dụng (1 điểm = 1.000đ)<input type="number" min="0" max={customer.points || 0} step="1" value={redeemPoints} onChange={e => setRedeemPoints(Math.max(0, Number(e.target.value) || 0))} /></label>}
         {customer && Number(redeemPoints) > 0 && <p className="work-hint">Giảm giá: {moneyText(discount)} · Còn lại: {moneyText(payable)}</p>}
       </> : <p className="work-hint">Khách lẻ không tích điểm.</p>}
