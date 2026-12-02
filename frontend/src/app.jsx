@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, BookOpen, CalendarCheck, ChevronRight, CircleHelp, KeyRound, LogOut, Menu, ShoppingCart, UserCheck, Users, X } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarCheck, ChevronRight, CircleHelp, FileSpreadsheet, KeyRound, LogOut, Menu, ShoppingCart, UserCheck, Users, X } from 'lucide-react';
 import BookWorkspace from './book_workspace.jsx';
 import SalesWorkspace from './sales_workspace.jsx';
 import StaffWorkspace from './staff_workspace.jsx';
@@ -278,7 +278,7 @@ export default function App() {
           <div className="user-chip"><div className="avatar">{initials}</div><div><strong>{currentUser.name}</strong><span>{currentUser.role === 'owner' ? 'Chủ cửa hàng / Quản lý' : 'Nhân viên'}</span></div></div>
         </header>
         <main className="main-content">
-          <div className="page-heading"><div><span className="eyebrow">PINKBOOK / QUẢN LÝ</span><h1>{active.label}</h1><p>{active.description}</p></div><div className="heading-icon"><ActiveIcon size={26} strokeWidth={1.8} /></div></div>
+          <div className="page-heading"><div><span className="eyebrow">PINKBOOK / QUẢN LÝ</span><h1>{active.label}</h1><p>{active.description}</p></div><div className="heading-actions">{currentUser.role === 'owner' && <a className="primary backup-download" href="/api/backup/excel"><FileSpreadsheet size={17} /> Sao lưu Excel</a>}<div className="heading-icon"><ActiveIcon size={26} strokeWidth={1.8} /></div></div></div>
           {authError && <div className="form-error workspace-error" role="alert">{authError}</div>}
           {currentUser.demo && <div className="demo-banner">Bạn đang xem bản dùng thử nhân viên. Thao tác lưu dữ liệu và thanh toán được khóa; hãy đăng ký tài khoản để sử dụng thật.</div>}
           {active.id === 'sach' && <BookWorkspace user={currentUser} />}
