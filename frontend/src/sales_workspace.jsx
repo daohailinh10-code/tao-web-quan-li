@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, moneyText } from './store_api.js';
 
-export default function SalesWorkspace({ demo = false }) {
+export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-draft:guest' }) {
   const [data, setData] = useState({ products: [], pos_customers: [] });
   const [cart, setCart] = useState([]);
   const [query, setQuery] = useState('');
@@ -12,7 +12,7 @@ export default function SalesWorkspace({ demo = false }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const load = async () => setData(await api('/api/state'));
-  useEffect(() => { load().catch(e => setError(e.message)); }, []);
+  useEffect(() => { load().catch(e => setError(e.message)); }, []);\n\n  // Lưu nháp cục bộ để chuyển trang hoặc tải lại vẫn tiếp tục được đơn đang làm.\n  useEffect(() => {\n    const hasDraft = cart.length > 0 || buyerName.trim() || buyerPhone.trim() || Number(redeemPoints) > 0;\n    if (!hasDraft) { localStorage.removeItem(draftKey); return; }\n    localStorage.setItem(draftKey, JSON.stringify({ version: 1, cart, buyerMode, buyerName, buyerPhone, redeemPoints, savedAt: Date.now() }));\n  }, [draftKey, cart, buyerMode, buyerName, buyerPhone, redeemPoints]);
 
   const books = data.products || [];
   const customers = data.pos_customers || [];
