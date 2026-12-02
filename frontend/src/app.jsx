@@ -167,6 +167,43 @@ export default function App() {
     return data;
   };
 
+  // Đồng bộ nền để dữ liệu mới và trạng thái khóa tài khoản có hiệu lực mà không cần F5.
+  useEffect(() => {
+    if (!currentUser) return undefined;
+    let alive = true;
+    const sync = async () => {
+      try {
+        const data = await request('/api/state');
+        if (!alive) return;
+        if (!data.user || data.user.id !== currentUser.id || !data.user.active) {
+          setCurrentUser(null);
+          setActiveTab('sach');
+          setCustomers([]);
+          setAccounts([]);
+          setBooks([]);
+          setInvoices([]);
+          setEmployees([]);
+          setAuthError('Tài khoản đã bị khóa hoặc phiên đăng nhập hết hạn. Vui lòng liên hệ quản lý.');
+          return;
+        }
+        setCustomers(data.customers || []);
+        setAccounts(data.users || []);
+        setBooks(data.products || []);
+        setInvoices(data.orders || []);
+        setEmployees((data.users || []).filter(user => user.role === 'employee'));
+      } catch {
+        // Giữ dữ liệu đang hiển thị khi mạng chập chờn; lần đồng bộ tiếp theo sẽ thử lại.
+      }
+    };
+    const timer = window.setInterval(sync, 15000);
+    window.addEventListener('focus', sync);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', sync);
+    };
+  }, [currentUser?.id]);
+
   useEffect(() => {
     let alive = true;
     request('/api/state').then(data => {
