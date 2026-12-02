@@ -287,7 +287,7 @@ export async function command(db, u, action, b = {}) {
       buyer = await one(db,"SELECT id,name,phone,role,active FROM users WHERE phone=$1",[buyerPhone]);
       if (buyer && (buyer.role !== 'customer' || !buyer.active)) fail("Số điện thoại này không thuộc khách tích điểm đang hoạt động.");
       if (buyer && buyer.name.trim().toLocaleLowerCase('vi') !== buyerName.toLocaleLowerCase('vi')) fail("Tên không khớp với số điện thoại khách đã đăng ký.");
-      if (!buyer) fail("Khách hàng chưa có tài khoản thành viên. Hãy tạo hồ sơ và mật khẩu trong mục Khách hàng trước khi tích điểm.");
+      if (!buyer) buyer = await one(db,"INSERT INTO users(name,phone,password,role) VALUES($1,$2,$3,'customer') RETURNING id,name,phone,role,active",[buyerName,buyerPhone,await hashPassword(b.buyer_password ? password(b.buyer_password) : randomUUID())]);
       if (b.customer_id && Number(b.customer_id) !== buyer.id) fail("Khách tích điểm không khớp.");
     }
     const customerId = buyer?.id || null;
