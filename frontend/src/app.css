@@ -192,3 +192,38 @@ body { background: #f8f7f4; }
 .pie-legend-row small { min-width:36px; text-align:right; color:#9aa49b; }
 .pie-dot { width:9px; height:9px; border-radius:50%; }
 @media(max-width:520px) { .pie-chart { width:145px; height:145px; }.pie-chart-hole { width:88px; height:88px; }.pie-legend-row { grid-template-columns:10px minmax(70px,1fr) auto; }.pie-legend-row small { grid-column:2; text-align:left; } }
+
+
+/* POS: lựa chọn phương thức và chi tiết hóa đơn */
+.payment-method-picker { display: grid; gap: 9px; margin: 18px 0; color: var(--ink); font-size: 13px; font-weight: 700; }
+.payment-method-picker > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.payment-method-picker button { min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-weight: 650; }
+.payment-method-picker button.chosen { border-color: var(--rose); color: var(--rose); background: #fff4f7; box-shadow: 0 0 0 2px #d9497912; }
+.invoice-open { display: inline-grid; gap: 3px; border: 0; padding: 0; background: transparent; color: var(--rose); font-weight: 750; text-align: left; cursor: pointer; }
+.invoice-open small { color: var(--muted); font-size: 10px; font-weight: 500; }
+.invoice-detail-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 22px; background: #17221dcc; }
+.invoice-detail-modal { position: relative; width: min(900px,100%); max-height: min(88vh,900px); overflow: auto; padding: 30px; border-radius: 18px; background: #fff; box-shadow: 0 24px 80px #101a1833; }
+.invoice-detail-close { position: absolute; top: 16px; right: 18px; border: 0; background: #f7f3f4; border-radius: 9px; padding: 8px 12px; color: var(--ink); cursor: pointer; }
+.invoice-detail-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-right: 65px; }
+.invoice-detail-heading > span:first-child { width: 100%; color: var(--rose); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; }
+.invoice-detail-heading h2 { margin: 0; font-size: 23px; }
+.invoice-detail-meta { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px 22px; margin: 24px 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #fcfaf9; }
+.invoice-detail-meta div { display: grid; gap: 5px; min-width: 0; }
+.invoice-detail-meta small { color: var(--muted); font-size: 11px; }
+.invoice-detail-meta strong { overflow-wrap: anywhere; font-size: 13px; }
+.invoice-detail-modal h3 { margin: 0 0 12px; font-size: 15px; }
+.invoice-detail-table-wrap { overflow-x: auto; }
+.invoice-detail-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.invoice-detail-table th,.invoice-detail-table td { padding: 11px 9px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.invoice-detail-table th { color: var(--muted); font-size: 10px; }
+.invoice-detail-total { width: min(340px,100%); margin: 18px 0 0 auto; }
+.invoice-detail-total p { display: flex; justify-content: space-between; gap: 16px; margin: 9px 0; color: var(--muted); font-size: 12px; }
+.invoice-detail-total strong { color: var(--ink); }
+.invoice-detail-total .invoice-detail-grand { padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink); font-size: 14px; font-weight: 750; }
+.invoice-detail-grand strong { color: var(--rose); font-size: 19px; }
+@media (max-width: 600px) {
+  .invoice-detail-backdrop { padding: 8px; }
+  .invoice-detail-modal { padding: 22px 14px; max-height: 94vh; }
+  .invoice-detail-meta { grid-template-columns: 1fr; gap: 12px; padding: 14px; }
+  .invoice-detail-heading h2 { font-size: 19px; }
+}
