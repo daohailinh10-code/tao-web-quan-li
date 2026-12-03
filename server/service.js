@@ -176,14 +176,15 @@ export async function state(db, u) {
       db,
       "SELECT o.*,COALESCE(u.name,o.recipient,'Khách lẻ') customer_name,CASE WHEN o.user_id IS NULL THEN 'Khách lẻ' WHEN cp.customer_id IS NOT NULL THEN 'Thành viên' ELSE 'Khách hàng' END customer_type,COALESCE(cp.points,0) customer_points FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN customer_points cp ON cp.customer_id=u.id ORDER BY o.id DESC",
     );
-  if (can("inventory") || can("receiving") || can("shipping")) {
+  if (can("inventory") || can("receiving") || can("shipping") || can("products")) {
     out.locations = await rows(db, "SELECT * FROM locations ORDER BY id");
     out.stock = await rows(
       db,
       "SELECT * FROM stock ORDER BY product_id,location_id",
     );
-    out.vouchers = await rows(db, "SELECT * FROM vouchers ORDER BY id DESC");
   }
+  if (can("inventory") || can("receiving") || can("shipping"))
+    out.vouchers = await rows(db, "SELECT * FROM vouchers ORDER BY id DESC");
   if (can("suppliers") || can("receiving"))
     out.suppliers = await rows(db, "SELECT * FROM suppliers ORDER BY id");
   if (can("customers"))
@@ -746,16 +747,26 @@ export async function command(db, u, action, b = {}) {
             p,
           );
     } else {
+      const zone = optional(b.zone, 80) || old?.zone || "Khu A";
+      const aisle = optional(b.aisle, 80) || old?.aisle || "Dãy 1";
+      const mapRow = integer(b.map_row ?? old?.map_row ?? 1, "Hàng trên sơ đồ", 1);
+      const mapCol = integer(b.map_col ?? old?.map_col ?? 1, "Cột trên sơ đồ", 1);
+      const occupiedCell = await one(
+        db,
+        "SELECT id FROM locations WHERE active=TRUE AND zone=$1 AND aisle=$2 AND map_row=$3 AND map_col=$4 AND id<>$5",
+        [zone, aisle, mapRow, mapCol, old?.id || 0],
+      );
+      if (occupiedCell) fail("Vị trí hàng/cột này đã có kệ trong cùng khu vực và dãy.");
       r = old
         ? await one(
             db,
-            "UPDATE locations SET name=$1,active=$2 WHERE id=$3 RETURNING *",
-            [name, b.active !== false, b.id],
+            "UPDATE locations SET name=$1,active=$2,zone=$3,aisle=$4,map_row=$5,map_col=$6 WHERE id=$7 RETURNING *",
+            [name, b.active !== false, zone, aisle, mapRow, mapCol, b.id],
           )
         : await one(
             db,
-            "INSERT INTO locations(name,active) VALUES($1,$2) RETURNING *",
-            [name, b.active !== false],
+            "INSERT INTO locations(name,active,zone,aisle,map_row,map_col) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",
+            [name, b.active !== false, zone, aisle, mapRow, mapCol],
           );
     }
     await audit(db, u, action, `${table}:${r.id}`, old, r);

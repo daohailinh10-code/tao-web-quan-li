@@ -1,17 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, BookOpen, CalendarCheck, ChevronRight, CircleHelp, FileSpreadsheet, KeyRound, LogOut, Menu, ShoppingCart, Truck, UserCheck, Users, X } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarCheck, ChevronRight, CircleHelp, FileSpreadsheet, KeyRound, LogOut, Menu, ShoppingCart, Truck, UserCheck, Users, X, Layers } from 'lucide-react';
 import BookWorkspace from './book_workspace.jsx';
 import SalesWorkspace from './sales_workspace.jsx';
 import StaffWorkspace from './staff_workspace.jsx';
 import QuanLyKhachHang from './quan_li_khach_hang.jsx';
 import ThongKe from './thong_ke.jsx';
 import ReceivingWorkspace from './receiving_workspace.jsx';
+import ShelfWorkspace from './shelf_workspace.jsx';
 import './app.css';
 
 const sections = [
   { id: 'sach', label: 'Quản lý sách', description: 'Danh mục, giá bán và tồn kho', icon: BookOpen },
   { id: 'banhang', label: 'Bán hàng', description: 'Đơn hàng và thanh toán', icon: ShoppingCart },
   { id: 'nhaphang', label: 'Nhập hàng', description: 'Phiếu nhập và cập nhật tồn kho', icon: Truck },
+  { id: 'sokeo', label: 'Sơ đồ kệ sách', description: 'Vị trí và số lượng sách trên từng kệ', icon: Layers },
   { id: 'khachhang', label: 'Khách hàng', description: 'Thông tin và thành viên', icon: Users },
   { id: 'nhanvien', label: 'Nhân viên', description: 'Nhân sự và ca làm', icon: UserCheck },
   { id: 'thongke', label: 'Thống kê', description: 'Tổng quan hoạt động', icon: BarChart3 }
@@ -288,7 +290,7 @@ export default function App() {
   if (loading) return <div className="app-loading"><BookOpen size={32} /> Đang mở PinkBook…</div>;
   if (!currentUser) return <Login initialError={authError} onLogin={async user => { setCurrentUser(user); setAuthError(''); try { await refreshPeople(); } catch (error) { setAuthError(error.message); } }} />;
 
-  const visibleSections = (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || currentUser.permissions?.includes('receiving'));
+  const visibleSections = (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || currentUser.permissions?.includes('receiving')).filter(section => section.id !== 'sokeo' || (!currentUser.demo && (currentUser.role === 'owner' || currentUser.permissions?.includes('inventory') || currentUser.permissions?.includes('products'))));
   const active = visibleSections.find(section => section.id === activeTab) || visibleSections[0];
   if (!active) return <div className="app-loading">Tài khoản chưa được cấp quyền. Vui lòng liên hệ quản lý. <button onClick={logout}>Đăng xuất</button></div>;
   const initials = currentUser.name?.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase() || 'PB';
@@ -326,6 +328,7 @@ export default function App() {
           {active.id === 'sach' && <BookWorkspace user={currentUser} />}
           {active.id === 'banhang' && <SalesWorkspace demo={currentUser.demo} draftKey={posDraftKey} />}
           {active.id === 'nhaphang' && <ReceivingWorkspace demo={currentUser.demo} />}
+          {active.id === 'sokeo' && <ShelfWorkspace user={currentUser} />}
           {active.id === 'khachhang' && <QuanLyKhachHang customers={customers} refreshPeople={refreshPeople} request={request} canManage={!currentUser.demo} />}
           {active.id === 'nhanvien' && <><AccountApproval accounts={accounts} refreshPeople={refreshPeople} request={request} /><StaffWorkspace /></>}
           {active.id === 'chamcong' && <StaffWorkspace self currentUser={currentUser} />}

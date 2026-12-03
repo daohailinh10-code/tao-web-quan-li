@@ -42,8 +42,18 @@ CREATE TABLE IF NOT EXISTS suppliers (
 CREATE TABLE IF NOT EXISTS locations (
     id SERIAL PRIMARY KEY,
     name TEXT UNIQUE NOT NULL,
-    active BOOLEAN NOT NULL DEFAULT TRUE
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    zone TEXT NOT NULL DEFAULT 'Khu A',
+    aisle TEXT NOT NULL DEFAULT 'Dãy 1',
+    map_row INTEGER NOT NULL DEFAULT 1,
+    map_col INTEGER NOT NULL DEFAULT 1
 );
+ALTER TABLE locations ADD COLUMN IF NOT EXISTS zone TEXT NOT NULL DEFAULT 'Khu A';
+ALTER TABLE locations ADD COLUMN IF NOT EXISTS aisle TEXT NOT NULL DEFAULT 'Dãy 1';
+ALTER TABLE locations ADD COLUMN IF NOT EXISTS map_row INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE locations ADD COLUMN IF NOT EXISTS map_col INTEGER NOT NULL DEFAULT 1;
+WITH duplicate_positions AS (SELECT id, ROW_NUMBER() OVER (PARTITION BY zone, aisle, map_row ORDER BY id) AS position, COUNT(*) OVER (PARTITION BY zone, aisle, map_row) AS total FROM locations WHERE map_col=1)
+UPDATE locations AS location SET map_col=duplicate_positions.position FROM duplicate_positions WHERE location.id=duplicate_positions.id AND duplicate_positions.total>1;
 
 CREATE TABLE IF NOT EXISTS products (
     id SERIAL PRIMARY KEY,
