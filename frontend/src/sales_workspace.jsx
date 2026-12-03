@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api, moneyText } from './store_api.js';
 
 export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-draft:guest' }) {
-  const [data, setData] = useState({ products: [], pos_customers: [] });
+  const [data, setData] = useState({ products: [], pos_customers: [], orders: [] });
   const [initialDraft] = useState(() => { try { return JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch { return null; } });
   const [cart, setCart] = useState(() => initialDraft?.cart || []);
   const [query, setQuery] = useState('');
@@ -24,6 +24,18 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
 
   const books = data.products || [];
   const customers = data.pos_customers || [];
+  const invoices = (data.orders || []).filter(order => String(order.request_key || '').startsWith('pos-'));
+
+  const cancelInvoice = async invoice => {
+    const confirmed = window.confirm(`Bạn có chắc muốn hủy hóa đơn #${invoice.id}?\\n\\nSách sẽ được hoàn trả vào kho và điểm tích lũy liên quan sẽ được điều chỉnh.`);
+    if (!confirmed) return;
+    setError(''); setNotice('');
+    try {
+      const result = await api('/api/action/pos.cancel', { id: invoice.id, reason: 'Hủy theo yêu cầu tại trang Bán hàng' });
+      setNotice(result.message || `Đã hủy hóa đơn #${invoice.id}.`);
+      await load();
+    } catch (cause) { setError(cause.message); }
+  };
   const total = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
   const name = buyerName.trim();
   const phone = buyerPhone.trim();
@@ -89,6 +101,28 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
       <p className="grand-total">Tổng thanh toán <strong>{moneyText(payable)}</strong></p>
       <button className="primary" disabled={demo || !cart.length || (buyerMode === 'member' && (!validMember || discount > total || Number(redeemPoints) > Number(customer?.points || 0)))} onClick={pay}>Thanh toán</button>
       <p className="work-hint">Đăng ký thành viên chỉ cần họ tên và số điện thoại. Thành viên nhận điểm bằng 5% giá trị thanh toán (làm tròn xuống); mỗi điểm đổi được 1đ.</p>
+    </section>
+    <section className="work-card invoice-management">
+      <div className="work-toolbar">
+        <div><h2>Quản lý hóa đơn bán tại quầy</h2><p className="work-hint">Hóa đơn đã hủy vẫn được lưu để đối chiếu; tồn kho và điểm thành viên được cập nhật tương ứng.</p></div>
+        <strong>{invoices.length} hóa đơn</strong>
+      </div>
+      {invoices.length === 0 ? <p className="work-hint">Chưa có hóa đơn bán tại quầy.</p> : <div className="invoice-table-wrap">
+        <table className="invoice-table">
+          <thead><tr><th>Mã hóa đơn</th><th>Khách hàng</th><th>Ngày bán</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <tbody>{invoices.map(invoice => {
+            const cancelled = invoice.status === 'cancelled';
+            return <tr key={invoice.id}>
+              <td>#{invoice.id}</td>
+              <td>{invoice.recipient || invoice.customer_name || 'Khách lẻ'}</td>
+              <td>{invoice.created_at ? new Date(invoice.created_at).toLocaleString('vi-VN') : '—'}</td>
+              <td>{moneyText(invoice.total)}</td>
+              <td><span className={`invoice-status ${cancelled ? 'is-cancelled' : 'is-paid'}`}>{cancelled ? 'Đã hủy' : 'Đã thanh toán'}</span></td>
+              <td>{cancelled ? <span className="work-hint">Không thể hủy lại</span> : <button className="invoice-cancel" onClick={() => cancelInvoice(invoice)}>Hủy hóa đơn</button>}</td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div>}
     </section>
   </div>;
 }
