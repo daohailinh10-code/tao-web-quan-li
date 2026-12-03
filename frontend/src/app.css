@@ -343,3 +343,5 @@ body { color: var(--ink); background: #f7f6f3; }
   margin-top: 1px;
   white-space: normal;
 }
+
+.book-shelf-list{display:grid;gap:7px;margin:12px 0;padding:12px 14px;background:#fff7f9;border:1px solid #f2dfe6;border-radius:10px;font-size:13px;color:#6e5962}.book-shelf-list>strong{color:#49343e;margin-bottom:2px}.book-shelf-list>span{display:flex;justify-content:space-between;gap:12px}.book-shelf-list b{color:#d94d75;white-space:nowrap}
