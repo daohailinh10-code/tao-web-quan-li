@@ -96,6 +96,24 @@ function EmptyData({ message }) {
   );
 }
 
+function PieChart({ title, items, formatter = value => value.toLocaleString('vi-VN') }) {
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  const colors = ['#f05b87', '#f5a0b7', '#f6c66b', '#8fc8ad', '#9aa8df', '#c4a1d8', '#e58c72'];
+  let cursor = 0;
+  const stops = items.map((item, index) => {
+    const start = cursor;
+    cursor += total ? item.value / total * 100 : 0;
+    return `${colors[index % colors.length]} ${start}% ${cursor}%`;
+  });
+  return <section className="bg-white p-5 rounded-2xl border border-[#f7d6de]">
+    <h3 className="font-bold text-gray-700 mb-4">{title}</h3>
+    {!total ? <EmptyData message="Chưa có dữ liệu để vẽ biểu đồ." /> : <div className="pie-chart-layout">
+      <div className="pie-chart" style={{ background: `conic-gradient(${stops.join(', ')})` }}><div className="pie-chart-hole"><strong>{total.toLocaleString('vi-VN')}</strong><span>Tổng</span></div></div>
+      <div className="pie-legend">{items.filter(item => item.value > 0).map((item, index) => <div className="pie-legend-row" key={item.label}><span className="pie-dot" style={{ background: colors[items.indexOf(item) % colors.length] }} /><span>{item.label}</span><strong>{formatter(item.value)}</strong><small>{Math.round(item.value / total * 100)}%</small></div>)}</div>
+    </div>}
+  </section>;
+}
+
 export default function ThongKe({
   books = [],
   invoices = [],
@@ -125,6 +143,23 @@ export default function ThongKe({
   const totalRevenue = validInvoices.reduce(
     (sum, invoice) => sum + getInvoiceTotal(invoice), 0
   );
+
+  const cancelledInvoices = invoices.filter(isCancelled);
+  const invoiceStatusSlices = [
+    { label: 'Đã thanh toán', value: validInvoices.length },
+    { label: 'Đã hủy', value: cancelledInvoices.length }
+  ];
+  const revenueByCategory = (() => {
+    const totals = new Map();
+    const byId = new Map(books.map(book => [Number(book.id), book]));
+    validInvoices.forEach(invoice => (invoice.lines || []).forEach(line => {
+      const book = byId.get(Number(line.product_id));
+      const category = book?.category || 'Khác';
+      const amount = Number(line.price || book?.price || 0) * Number(line.quantity || 0);
+      totals.set(category, (totals.get(category) || 0) + amount);
+    }));
+    return [...totals.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 7);
+  })();
 
   const totalBooks = books.reduce(
     (sum, book) => sum + getBookStock(book), 0
@@ -222,6 +257,11 @@ export default function ThongKe({
               description="Số đơn trong tháng hiện tại"
               icon={BarChart3}
             />
+          </div>
+
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <PieChart title="Tỷ lệ trạng thái hóa đơn" items={invoiceStatusSlices} />
+            <PieChart title="Cơ cấu doanh thu theo thể loại sách" items={revenueByCategory} formatter={formatMoney} />
           </div>
 
           <div className="bg-white p-5 rounded-2xl border border-[#f7d6de]">
