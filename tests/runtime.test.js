@@ -153,7 +153,7 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(received.status, 200);
     const sold = await fetch(`${baseUrl}/api/action/pos.sale`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
-      body: JSON.stringify({ buyer_name: customer.name, buyer_phone: customer.phone, lines: [{ product_id: book.id, quantity: 2 }] })
+      body: JSON.stringify({ buyer_name: customer.name, buyer_phone: customer.phone, payment_method: 'cash', lines: [{ product_id: book.id, quantity: 2 }] })
     });
     assert.equal(sold.status, 200);
     assert.equal((await sold.json()).earned, 5000);
@@ -182,13 +182,14 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(createdMemberState.customers.find(user => user.phone === '0934567890').points, 2500);
     const redeemedSale = await fetch(`${baseUrl}/api/action/pos.sale`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
-      body: JSON.stringify({ buyer_name: customer.name, buyer_phone: customer.phone, redeem_points: 2000, lines: [{ product_id: book.id, quantity: 1 }] })
+      body: JSON.stringify({ buyer_name: customer.name, buyer_phone: customer.phone, redeem_points: 2000, payment_method: 'bank_transfer', lines: [{ product_id: book.id, quantity: 1 }] })
     });
     assert.equal(redeemedSale.status, 200);
     const redeemedReceipt = await redeemedSale.json();
     assert.equal(redeemedReceipt.subtotal, 50000);
     assert.equal(redeemedReceipt.discount, 2000);
     assert.equal(redeemedReceipt.total, 48000);
+    assert.equal((await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json()).orders.find(order => order.id === redeemedReceipt.id)?.payment_method, 'bank_transfer');
     assert.equal(redeemedReceipt.redeemed, 2000);
     assert.equal(redeemedReceipt.earned, 2400);
     assert.equal(redeemedReceipt.points_balance, 5400);
