@@ -185,7 +185,7 @@ export async function state(db, u) {
   }
   if (can("inventory") || can("receiving") || can("shipping"))
     out.vouchers = await rows(db, "SELECT * FROM vouchers ORDER BY id DESC");
-  if (can("suppliers") || can("receiving"))
+  if (can("suppliers") || can("receiving") || can("products"))
     out.suppliers = await rows(db, "SELECT * FROM suppliers ORDER BY id");
   if (can("customers"))
     out.customers = (await rows(db, "SELECT u.*,COALESCE(cp.points,0) points,(cp.customer_id IS NOT NULL) is_member FROM users u LEFT JOIN customer_points cp ON cp.customer_id=u.id WHERE u.role='customer' ORDER BY u.id DESC")).map(safeUser);
