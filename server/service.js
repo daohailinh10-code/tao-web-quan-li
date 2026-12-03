@@ -751,6 +751,12 @@ export async function command(db, u, action, b = {}) {
       const aisle = optional(b.aisle, 80) || old?.aisle || "Dãy 1";
       const mapRow = integer(b.map_row ?? old?.map_row ?? 1, "Hàng trên sơ đồ", 1);
       const mapCol = integer(b.map_col ?? old?.map_col ?? 1, "Cột trên sơ đồ", 1);
+      const occupiedCell = await one(
+        db,
+        "SELECT id FROM locations WHERE active=TRUE AND zone=$1 AND aisle=$2 AND map_row=$3 AND map_col=$4 AND id<>$5",
+        [zone, aisle, mapRow, mapCol, old?.id || 0],
+      );
+      if (occupiedCell) fail("Vị trí hàng/cột này đã có kệ trong cùng khu vực và dãy.");
       r = old
         ? await one(
             db,
