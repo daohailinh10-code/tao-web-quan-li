@@ -16,6 +16,14 @@ async function ensureBookCatalog(db) {
     } else if (misspelled) {
       await tx.query("UPDATE categories SET name='Truyện tranh thiếu nhi' WHERE id=$1", [misspelled.id]);
     }
+    const retainedSkus = BOOK_CATALOG.map((book) => book.sku);
+    const placeholders = retainedSkus.map((_, index) => `$${index + 1}`).join(",");
+    await tx.query(
+      `UPDATE products SET active=FALSE
+       WHERE (sku LIKE 'S___' OR sku LIKE 'BK___')
+       AND sku NOT IN (${placeholders})`,
+      retainedSkus,
+    );
     const categoryIds = new Map();
     for (const name of [...new Set(BOOK_CATALOG.map((book) => book.category))]) {
       const category = await one(
