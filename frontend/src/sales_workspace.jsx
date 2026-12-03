@@ -10,6 +10,8 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
   const [buyerName, setBuyerName] = useState(() => initialDraft?.buyerName || '');
   const [buyerPhone, setBuyerPhone] = useState(() => initialDraft?.buyerPhone || '');
   const [redeemPoints, setRedeemPoints] = useState(() => Number(initialDraft?.redeemPoints || 0));
+  const [paymentMethod, setPaymentMethod] = useState(() => initialDraft?.paymentMethod || 'cash');
+  const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const load = async () => setData(await api('/api/state'));
@@ -19,8 +21,8 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
   useEffect(() => {
     const hasDraft = cart.length > 0 || buyerName.trim() || buyerPhone.trim() || Number(redeemPoints) > 0;
     if (!hasDraft) { localStorage.removeItem(draftKey); return; }
-    localStorage.setItem(draftKey, JSON.stringify({ version: 1, cart, buyerMode, buyerName, buyerPhone, redeemPoints, savedAt: Date.now() }));
-  }, [draftKey, cart, buyerMode, buyerName, buyerPhone, redeemPoints]);
+    localStorage.setItem(draftKey, JSON.stringify({ version: 1, cart, buyerMode, buyerName, buyerPhone, redeemPoints, paymentMethod, savedAt: Date.now() }));
+  }, [draftKey, cart, buyerMode, buyerName, buyerPhone, redeemPoints, paymentMethod]);
 
   const books = data.products || [];
   const customers = data.pos_customers || [];
@@ -62,13 +64,15 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
     try {
       const result = await api('/api/action/pos.sale', {
         ...(buyerMode === 'member' ? { buyer_name: name, buyer_phone: phone, redeem_points: Number(redeemPoints || 0) } : {}),
-        lines: cart.map(item => ({ product_id: item.id, quantity: item.quantity }))
+        lines: cart.map(item => ({ product_id: item.id, quantity: item.quantity })),
+        payment_method: paymentMethod
       });
       setCart([]);
       setBuyerMode('guest');
       setBuyerName('');
       setBuyerPhone('');
       setRedeemPoints(0);
+      setPaymentMethod('cash');
       localStorage.removeItem(draftKey);
       setNotice(`Hóa đơn #${result.id} đã thanh toán ${moneyText(result.total)}.${buyerMode === 'member' ? ` Đã dùng ${result.redeemed} điểm, nhận ${result.earned} điểm mới.` : ''}`);
       await load();
@@ -98,6 +102,13 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
         {customer && <label>Điểm muốn sử dụng (1 điểm = 1đ)<input type="number" min="0" max={customer.points || 0} step="1" value={redeemPoints} onChange={e => setRedeemPoints(Math.max(0, Number(e.target.value) || 0))} /></label>}
         {customer && Number(redeemPoints) > 0 && <p className="work-hint">Giảm giá: {moneyText(discount)} · Còn lại: {moneyText(payable)}</p>}
       </> : <p className="work-hint">Khách lẻ không tích điểm.</p>}
+      <div className="payment-method-picker">
+        <span>Phương thức thanh toán</span>
+        <div>
+          <button type="button" className={paymentMethod === 'cash' ? 'chosen' : ''} aria-pressed={paymentMethod === 'cash'} onClick={() => setPaymentMethod('cash')}>Tiền mặt</button>
+          <button type="button" className={paymentMethod === 'bank_transfer' ? 'chosen' : ''} aria-pressed={paymentMethod === 'bank_transfer'} onClick={() => setPaymentMethod('bank_transfer')}>Chuyển khoản</button>
+        </div>
+      </div>
       <p className="grand-total">Tổng thanh toán <strong>{moneyText(payable)}</strong></p>
       <button className="primary" disabled={demo || !cart.length || (buyerMode === 'member' && (!validMember || discount > total || Number(redeemPoints) > Number(customer?.points || 0)))} onClick={pay}>Thanh toán</button>
       <p className="work-hint">Đăng ký thành viên chỉ cần họ tên và số điện thoại. Thành viên nhận điểm bằng 5% giá trị thanh toán (làm tròn xuống); mỗi điểm đổi được 1đ.</p>
@@ -113,7 +124,7 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
           <tbody>{invoices.map(invoice => {
             const cancelled = invoice.status === 'cancelled';
             return <tr key={invoice.id}>
-              <td>#{invoice.id}</td>
+              <td><button type="button" className="invoice-open" onClick={() => setSelectedInvoice(invoice)}>#{invoice.id}<small>Xem chi tiết</small></button></td>
               <td>{invoice.recipient || invoice.customer_name || 'Khách lẻ'}</td>
               <td>{invoice.created_at ? new Date(invoice.created_at).toLocaleString('vi-VN') : '—'}</td>
               <td>{moneyText(invoice.total)}</td>
@@ -124,5 +135,33 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
         </table>
       </div>}
     </section>
+    {selectedInvoice && <div className="invoice-detail-backdrop" onClick={() => setSelectedInvoice(null)}>
+      <section className="invoice-detail-modal" role="dialog" aria-modal="true" aria-label={`Chi tiết hóa đơn #${selectedInvoice.id}`} onClick={event => event.stopPropagation()}>
+        <button type="button" className="invoice-detail-close" onClick={() => setSelectedInvoice(null)}>Đóng ×</button>
+        <div className="invoice-detail-heading">
+          <span>HÓA ĐƠN BÁN HÀNG</span>
+          <h2>Hóa đơn #{selectedInvoice.id}</h2>
+          <span className={`invoice-status ${selectedInvoice.status === 'cancelled' ? 'is-cancelled' : 'is-paid'}`}>{selectedInvoice.status === 'cancelled' ? 'Đã hủy' : 'Đã thanh toán'}</span>
+        </div>
+        <div className="invoice-detail-meta">
+          <div><small>Ngày xuất hóa đơn</small><strong>{selectedInvoice.created_at ? new Date(selectedInvoice.created_at).toLocaleString('vi-VN') : '—'}</strong></div>
+          <div><small>Ngày thanh toán</small><strong>{selectedInvoice.completed_at ? new Date(selectedInvoice.completed_at).toLocaleString('vi-VN') : '—'}</strong></div>
+          <div><small>Khách hàng</small><strong>{selectedInvoice.recipient || selectedInvoice.customer_name || 'Khách lẻ'}</strong></div>
+          <div><small>Số điện thoại</small><strong>{selectedInvoice.phone || '—'}</strong></div>
+          <div><small>Phương thức thanh toán</small><strong>{selectedInvoice.payment_method === 'cash' ? 'Tiền mặt' : selectedInvoice.payment_method === 'bank_transfer' ? 'Chuyển khoản' : 'Chưa lưu (hóa đơn cũ)'}</strong></div>
+          <div><small>Địa điểm</small><strong>{selectedInvoice.address || 'Tại cửa hàng'}</strong></div>
+        </div>
+        <h3>Sản phẩm trong hóa đơn</h3>
+        <div className="invoice-detail-table-wrap"><table className="invoice-detail-table">
+          <thead><tr><th>Sản phẩm</th><th>Mã sách</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr></thead>
+          <tbody>{(selectedInvoice.lines || []).map((line, index) => <tr key={`${line.product_id}-${index}`}><td>{line.name}</td><td>{line.sku || '—'}</td><td>{moneyText(line.price)}</td><td>{line.quantity}</td><td>{moneyText(Number(line.price) * Number(line.quantity))}</td></tr>)}</tbody>
+        </table></div>
+        <div className="invoice-detail-total">
+          <p><span>Tiền hàng</span><strong>{moneyText((selectedInvoice.lines || []).reduce((sum, line) => sum + Number(line.price) * Number(line.quantity), 0))}</strong></p>
+          <p><span>Giảm giá / điểm đã dùng</span><strong>−{moneyText(Math.max(0, (selectedInvoice.lines || []).reduce((sum, line) => sum + Number(line.price) * Number(line.quantity), 0) - Number(selectedInvoice.total || 0)))}</strong></p>
+          <p className="invoice-detail-grand"><span>Tổng thanh toán</span><strong>{moneyText(selectedInvoice.total)}</strong></p>
+        </div>
+      </section>
+    </div>}
   </div>;
 }
