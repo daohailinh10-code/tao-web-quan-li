@@ -141,7 +141,7 @@ async function reference(db, table, id) {
 }
 
 export async function state(db, u) {
-  const products = await catalog(db, !!u && u.role !== "customer");
+  const products = await catalog(db);
   const categories = await rows(db, "SELECT * FROM categories ORDER BY id");
   const settings = await one(db, "SELECT * FROM settings WHERE id=1");
   const out = {
@@ -280,6 +280,8 @@ export async function command(db, u, action, b = {}) {
   if (action === "pos.sale") {
     permit(u,"orders");
     if (!Array.isArray(b.lines) || !b.lines.length || b.lines.length > 50) fail("Giỏ hàng trống hoặc quá nhiều sách.");
+    const paymentMethod = b.payment_method;
+    if (!["cash", "bank_transfer"].includes(paymentMethod)) fail("Vui lòng chọn thanh toán bằng tiền mặt hoặc chuyển khoản.");
     let buyer = null;
     if (b.buyer_name || b.buyer_phone || b.customer_id) {
       const buyerName = text(b.buyer_name,"Tên khách tích điểm",100);
@@ -313,7 +315,7 @@ export async function command(db, u, action, b = {}) {
     if (discount > grossTotal) fail("Giá trị quy đổi điểm không được vượt quá hóa đơn.");
     const payable = grossTotal - discount;
     const earned = buyer ? Math.floor(payable * 0.05) : 0;
-    const order = await one(db,"INSERT INTO orders(user_id,request_key,request_hash,status,recipient,phone,address,lines,total,paid,completed_at,history) VALUES($1,$2,$3,'completed',$4,$5,'Tại cửa hàng',$6,$7,TRUE,NOW(),'[]') RETURNING id",[customerId,`pos-${Date.now()}-${Math.random()}`,digest(json({lines,redeemPoints})),buyer?.name || 'Khách lẻ',buyer?.phone || '',json(lines),payable]);
+    const order = await one(db,"INSERT INTO orders(user_id,request_key,request_hash,status,recipient,phone,address,lines,total,paid,completed_at,history,payment_method) VALUES($1,$2,$3,'completed',$4,$5,'Tại cửa hàng',$6,$7,TRUE,NOW(),'[]',$8) RETURNING id",[customerId,`pos-${Date.now()}-${Math.random()}`,digest(json({lines,redeemPoints,paymentMethod})),buyer?.name || 'Khách lẻ',buyer?.phone || '',json(lines),payable,paymentMethod]);
     for (const line of lines) {
       let remaining = line.quantity;
       const positions = await rows(db,"SELECT location_id,quantity FROM stock WHERE product_id=$1 AND quantity>0 ORDER BY location_id",[line.product_id]);
