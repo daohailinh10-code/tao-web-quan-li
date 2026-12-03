@@ -41,7 +41,8 @@ export default function ReceivingWorkspace({ demo = false }) {
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
   const supplierName = id => data.suppliers.find(s => s.id === id)?.name || 'Nhà cung cấp đã ngừng hoạt động';
-  const lineSummary = voucher => (voucher.lines || []).map(line => `${products.find(p => p.id === line.product_id)?.name || `Sách #${line.product_id}`} × ${line.quantity}`).join(', ');
+  const lineSummary = voucher => (voucher.lines || []).map(line => `${products.find(p => p.id === line.product_id)?.name || `Sách #${line.product_id}`} × ${line.quantity} · ${moneyText(line.cost)} / cuốn`).join(', ');
+  const voucherTotal = voucher => (voucher.lines || []).reduce((sum, line) => sum + Number(line.quantity || 0) * Number(line.cost || 0), 0);
   return <div className="receiving-workspace">
     <section className="receiving-panel">
       <div className="receiving-panel-heading"><div><span className="eyebrow">KHO HÀNG / NHẬP KHO</span><h2>Lập phiếu nhập hàng</h2><p>Thời gian nhập được hệ thống tự động ghi nhận khi xác nhận phiếu.</p></div><span className="receiving-time">{dateTime(new Date().toISOString())}</span></div>
@@ -62,9 +63,9 @@ export default function ReceivingWorkspace({ demo = false }) {
       </form>
     </section>
     <section className="receiving-panel"><div className="receiving-panel-heading"><div><h2>Lịch sử nhập hàng</h2><p>Theo dõi các phiếu nhập đã lập và trạng thái xác nhận.</p></div><input className="receiving-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm mã phiếu, nhà cung cấp, sách..." /></div>
-      <div className="receiving-table-wrap"><table className="receiving-table receiving-history"><thead><tr><th>Mã phiếu</th><th>Thời gian nhập</th><th>Nhà cung cấp</th><th>Sản phẩm</th><th>Trạng thái</th></tr></thead><tbody>
-        {history.map(v => <tr key={v.id}><td>PN-{String(v.id).padStart(5, '0')}</td><td>{dateTime(v.confirmed_at || v.created_at)}</td><td>{supplierName(v.supplier_id)}</td><td>{lineSummary(v)}</td><td><span className={v.status === 'confirmed' ? 'receiving-status-confirmed' : 'receiving-status-draft'}>{v.status === 'confirmed' ? 'Đã xác nhận' : 'Phiếu nháp'}</span></td></tr>)}
-        {!history.length && <tr><td colSpan="5" className="receiving-empty">Chưa có phiếu nhập hàng phù hợp.</td></tr>}
+      <div className="receiving-table-wrap"><table className="receiving-table receiving-history"><thead><tr><th>Mã phiếu</th><th>Thời gian nhập</th><th>Nhà cung cấp</th><th>Sản phẩm / giá nhập</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead><tbody>
+        {history.map(v => <tr key={v.id}><td>PN-{String(v.id).padStart(5, '0')}</td><td>{dateTime(v.confirmed_at || v.created_at)}</td><td>{supplierName(v.supplier_id)}</td><td>{lineSummary(v)}{v.reason && <small>{v.reason}</small>}</td><td className="receiving-line-total">{moneyText(voucherTotal(v))}</td><td><span className={v.status === 'confirmed' ? 'receiving-status-confirmed' : 'receiving-status-draft'}>{v.status === 'confirmed' ? 'Đã xác nhận' : 'Phiếu nháp'}</span></td></tr>)}
+        {!history.length && <tr><td colSpan="6" className="receiving-empty">Chưa có phiếu nhập hàng phù hợp.</td></tr>}
       </tbody></table></div>
     </section>
   </div>;
