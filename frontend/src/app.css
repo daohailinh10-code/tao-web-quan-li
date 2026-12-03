@@ -227,3 +227,90 @@ body { background: #f8f7f4; }
   .invoice-detail-meta { grid-template-columns: 1fr; gap: 12px; padding: 14px; }
   .invoice-detail-heading h2 { font-size: 19px; }
 }
+
+
+/* PinkBook visual polish — giữ bố cục và bảng màu hiện tại */
+:root {
+  --ink: #263b33;
+  --muted: #7d8982;
+  --rose: #d94979;
+  --line: #eee5e5;
+  --surface: #ffffff;
+  --surface-soft: #fff9fa;
+}
+body { color: var(--ink); background: #f7f6f3; }
+.app-shell { background: radial-gradient(ellipse at 88% 0%, #fcecf1 0, transparent 34%), #f7f6f3; }
+.sidebar { box-shadow: 8px 0 32px rgba(55, 38, 44, .025); }
+.sidebar-top { margin-bottom: 42px; }
+.brand-mark { border-radius: 14px; background: linear-gradient(145deg,#e86691,#c83c6c); box-shadow: 0 8px 18px #d9497930; }
+.nav-item { transition: background .18s ease, color .18s ease, transform .18s ease; }
+.nav-item:hover { transform: translateX(2px); }
+.nav-item.is-active { background: linear-gradient(100deg,#fbe8ef,#fff5f7); box-shadow: inset 3px 0 #d94979, 0 5px 14px #d949790c; }
+.topbar { position: sticky; top: 0; z-index: 15; backdrop-filter: blur(14px); background: rgba(255,255,255,.92); box-shadow: 0 4px 18px rgba(46,35,37,.025); }
+.main-content { padding-top: 36px; }
+.page-heading { padding: 2px 0 22px; border-bottom: 1px solid #ece5e3; }
+.page-heading h1 { letter-spacing: -1.35px; }
+.heading-icon { background: linear-gradient(145deg,#fff0f4,#f8dfe8); box-shadow: 0 8px 20px #d9497912; }
+.work-card,.accounts-panel,.customer-page { border-color: #eee6e4; border-radius: 18px; box-shadow: 0 8px 28px rgba(55,42,38,.045), 0 1px 2px rgba(55,42,38,.025); }
+.work-card { transition: box-shadow .2s ease, transform .2s ease; }
+.work-card:hover { box-shadow: 0 12px 32px rgba(55,42,38,.065), 0 1px 2px rgba(55,42,38,.025); }
+.main-content button,.main-content a { transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.main-content button:focus-visible,.main-content a:focus-visible,.sidebar button:focus-visible { outline: 3px solid #eaa0b8; outline-offset: 2px; }
+.main-content input:focus,.main-content select:focus,.main-content textarea:focus { outline: none; border-color: #dc7195; box-shadow: 0 0 0 3px #d9497918; }
+.main-content table { border-collapse: separate; border-spacing: 0; }
+.main-content thead th { padding-top: 13px; padding-bottom: 13px; font-size: 11px; letter-spacing: .25px; }
+.main-content tbody td { padding-top: 12px; padding-bottom: 12px; border-bottom: 1px solid #f1ecea; }
+.main-content tbody tr:last-child td { border-bottom: 0; }
+.main-content tbody tr:hover { background: #fff8fa; }
+.backup-download { background: linear-gradient(135deg,#df5a87,#c83e70); }
+.backup-download:hover { transform: translateY(-1px); box-shadow: 0 8px 18px #d9497930; }
+.login-card { padding: 34px; border: 1px solid #f0e8e6; border-radius: 22px; background: rgba(255,255,255,.88); box-shadow: 0 18px 55px rgba(49,39,37,.07); }
+.login-card h2 { letter-spacing: -1.2px; }
+.login-card input { transition: border-color .18s ease, box-shadow .18s ease; }
+.login-submit { background: linear-gradient(135deg,#e15c8b,#c93c70); box-shadow: 0 8px 18px #d9497925; cursor: pointer; }
+.login-submit:hover { transform: translateY(-1px); box-shadow: 0 11px 22px #d9497930; }
+.demo-banner { border-radius: 13px; box-shadow: 0 5px 15px #b9822310; }
+
+/* Trang thành viên */
+.customer-page { padding: 26px; margin-top: 0; }
+.customer-toolbar { align-items: center; }
+.customer-kicker { color: #ce6c8b; font-size: 9px; font-weight: 850; letter-spacing: 1.7px; }
+.customer-toolbar h2 { margin: 7px 0 5px; font-size: 22px; letter-spacing: -.55px; }
+.customer-toolbar p { margin: 0; line-height: 1.65; }
+.customer-add-button { min-height: 43px; padding: 0 16px !important; border-radius: 11px !important; background: linear-gradient(135deg,#e15c8b,#c93c70) !important; box-shadow: 0 7px 16px #d9497926; font-weight: 750; white-space: nowrap; }
+.customer-add-button:hover { transform: translateY(-1px); box-shadow: 0 10px 20px #d9497933; }
+.customer-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 22px 0 18px; }
+.customer-stats > div { display: grid; gap: 5px; padding: 15px 17px; border: 1px solid #f0e6e7; border-radius: 14px; background: linear-gradient(145deg,#fff,#fff9fa); }
+.customer-stats span { color: #7d8982; font-size: 11px; font-weight: 650; }
+.customer-stats strong { color: #344a3e; font-size: 25px; letter-spacing: -.7px; font-variant-numeric: tabular-nums; }
+.customer-stats small { color: #a0a9a2; font-size: 10px; }
+.customer-search { min-height: 47px; margin: 0 0 17px; background: #fff; }
+.customer-search input { min-width: 0; }
+.customer-search > span { flex: none; color: #9a888e; font-size: 10px; white-space: nowrap; }
+.customer-table-wrap { border: 1px solid #f0e9e7; border-radius: 13px; }
+.customer-table-wrap table { width: 100%; }
+.customer-table-wrap thead th:first-child { border-top-left-radius: 12px; }
+.customer-table-wrap thead th:last-child { border-top-right-radius: 12px; }
+.customer-table-wrap tbody tr:last-child td:first-child { border-bottom-left-radius: 12px; }
+.customer-table-wrap tbody tr:last-child td:last-child { border-bottom-right-radius: 12px; }
+.customer-table-wrap td strong { color: #344a3e; }
+.customer-table-wrap td button { padding: 7px 11px; border: 1px solid #f1d4dd; border-radius: 9px; background: #fff5f8; color: #b83764; font-size: 11px; font-weight: 700; }
+.customer-table-wrap td button:hover { background: #fbe6ed; }
+.customer-form { padding: 21px; border: 1px solid #f0e6e7; border-radius: 14px; background: #fffafb; }
+.customer-form h3 { color: #354d3f; font-size: 16px; }
+.customer-form input { min-height: 42px; }
+.customer-form > button[type="submit"] { min-height: 42px; padding: 0 18px; border-radius: 10px; font-weight: 750; box-shadow: 0 6px 14px #d949791e; }
+@media (max-width: 700px) {
+  .login-card { padding: 26px 21px; border-radius: 18px; }
+  .customer-page { padding: 18px 14px; }
+  .customer-toolbar { align-items: flex-start; }
+  .customer-stats { gap: 8px; }
+  .customer-stats > div { padding: 12px 10px; }
+  .customer-stats strong { font-size: 20px; }
+  .customer-stats span { font-size: 10px; }
+}
+@media (max-width: 430px) {
+  .customer-stats { grid-template-columns: 1fr; }
+  .customer-toolbar { gap: 14px; }
+  .customer-add-button { width: 100%; justify-content: center; }
+}
