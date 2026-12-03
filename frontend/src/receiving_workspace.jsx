@@ -2,12 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api, moneyText } from './store_api.js';
 import './receiving_workspace.css';
 const emptyLine = (locationId = '') => ({ product_id: '', location_id: locationId, quantity: '1', cost: '0' });
-const publisherOf = book => book.specs?.publisher || book.specs?.['Nhà xuất bản'] || book.specs?.nha_xuat_ban || '';
 const dateTime = value => value ? new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 export default function ReceivingWorkspace({ demo = false }) {
   const [data, setData] = useState({ products: [], categories: [], suppliers: [], locations: [], vouchers: [] });
   const [supplierId, setSupplierId] = useState(''), [locationId, setLocationId] = useState('');
-  const [publisherFilter, setPublisherFilter] = useState('all'), [categoryFilter, setCategoryFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [invoiceCode, setInvoiceCode] = useState(''), [notes, setNotes] = useState('');
   const [lines, setLines] = useState([emptyLine()]), [query, setQuery] = useState('');
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
@@ -19,9 +18,8 @@ export default function ReceivingWorkspace({ demo = false }) {
   };
   useEffect(() => { load().catch(e => setError(e.message)); }, []);
   const products = data.products.filter(p => p.active !== false);
-  const publishers = [...new Set(products.map(publisherOf).map(value => String(value).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
   const categories = [...new Map([...(data.categories || []).filter(c => c.active !== false).map(c => [String(c.id), { id: c.id, name: c.name }]), ...products.filter(p => p.category_id != null).map(p => [String(p.category_id), { id: p.category_id, name: p.category || `Thể loại #${p.category_id}` }])]).values()].sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
-  const filteredProducts = products.filter(p => (publisherFilter === 'all' || publisherOf(p) === publisherFilter) && (categoryFilter === 'all' || String(p.category_id) === categoryFilter));
+  const filteredProducts = products.filter(p => categoryFilter === 'all' || String(p.category_id) === categoryFilter);
   const selectedLines = lines.map(line => ({ ...line, product: products.find(p => String(p.id) === String(line.product_id)) }));
   const totalQty = selectedLines.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
   const totalCost = selectedLines.reduce((sum, line) => sum + (Number(line.quantity) || 0) * (Number(line.cost) || 0), 0);
@@ -60,7 +58,7 @@ export default function ReceivingWorkspace({ demo = false }) {
           <label>Ghi chú <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Tình trạng hàng, chiết khấu..." maxLength={400} /></label>
         </div>
         <div className="receiving-lines-heading"><h3>Danh sách sản phẩm</h3><button type="button" onClick={() => setLines(current => [...current, emptyLine(locationId)])}>+ Thêm sản phẩm</button></div>
-        <div className="receiving-product-filters"><label>Nhà xuất bản<select value={publisherFilter} onChange={e => setPublisherFilter(e.target.value)}><option value="all">Tất cả nhà xuất bản</option>{publishers.map(name => <option key={name} value={name}>{name}</option>)}</select></label><label>Thể loại<select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}><option value="all">Tất cả thể loại</option>{categories.map(category => <option key={category.id} value={String(category.id)}>{category.name}</option>)}</select></label><span>{filteredProducts.length} sản phẩm phù hợp</span></div>
+        <div className="receiving-product-filters"><label>Thể loại<select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}><option value="all">Tất cả thể loại</option>{categories.map(category => <option key={category.id} value={String(category.id)}>{category.name}</option>)}</select></label><span>{filteredProducts.length} sản phẩm phù hợp</span></div>
         <div className="receiving-table-wrap"><table className="receiving-table"><thead><tr><th>Sản phẩm</th><th>Kệ nhận</th><th>Số lượng</th><th>Giá nhập (VNĐ)</th><th>Thành tiền</th><th></th></tr></thead><tbody>
           {selectedLines.map((line, index) => <tr key={index}><td><select aria-label="Sản phẩm" required value={line.product_id} onChange={e => updateLine(index, { product_id: e.target.value })}><option value="">Chọn sách</option>{filteredProducts.map(p => <option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}</select></td><td><select aria-label="Kệ nhận" required value={line.location_id || locationId} onChange={e => updateLine(index, { location_id: e.target.value })}><option value="">Chọn kệ</option>{data.locations.filter(location => location.active).map(location => <option key={location.id} value={location.id}>{location.name}</option>)}</select></td><td><input aria-label="Số lượng" type="number" min="1" step="1" required value={line.quantity} onChange={e => updateLine(index, { quantity: e.target.value })} /></td><td><input aria-label="Giá nhập" type="number" min="0" step="1" required value={line.cost} onChange={e => updateLine(index, { cost: e.target.value })} /></td><td className="receiving-line-total">{moneyText((Number(line.quantity) || 0) * (Number(line.cost) || 0))}</td><td><button type="button" className="receiving-remove" aria-label="Xóa dòng sản phẩm" disabled={lines.length === 1} onClick={() => setLines(current => current.filter((_, i) => i !== index))}>×</button></td></tr>)}
         </tbody></table></div>
