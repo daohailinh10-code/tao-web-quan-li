@@ -145,8 +145,11 @@ export default function ThongKe({
   );
 
   const cancelledInvoices = invoices.filter(isCancelled);
+  const paidInvoices = invoices.filter(invoice => invoice.paid === true || invoice.status === 'completed');
+  const waitingInvoices = invoices.filter(invoice => !isCancelled(invoice) && !paidInvoices.includes(invoice));
   const invoiceStatusSlices = [
-    { label: 'Đã thanh toán', value: validInvoices.length },
+    { label: 'Đã thanh toán', value: paidInvoices.length },
+    { label: 'Chưa hoàn tất', value: waitingInvoices.length },
     { label: 'Đã hủy', value: cancelledInvoices.length }
   ];
   const revenueByCategory = (() => {
