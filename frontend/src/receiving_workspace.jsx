@@ -5,7 +5,7 @@ const emptyLine = (locationId = '') => ({ product_id: '', location_id: locationI
 const dateTime = value => value ? new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 export default function ReceivingWorkspace({ demo = false }) {
   const [data, setData] = useState({ products: [], categories: [], suppliers: [], locations: [], vouchers: [] });
-  const [supplierId, setSupplierId] = useState(''), [locationId, setLocationId] = useState('');
+  const [supplierName, setSupplierName] = useState(''), [locationId, setLocationId] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [invoiceCode, setInvoiceCode] = useState(''), [notes, setNotes] = useState('');
   const [lines, setLines] = useState([emptyLine()]), [query, setQuery] = useState('');
@@ -14,7 +14,6 @@ export default function ReceivingWorkspace({ demo = false }) {
     const next = await api('/api/state');
     setData({ products: next.products || [], categories: next.categories || [], suppliers: next.suppliers || [], locations: next.locations || [], vouchers: next.vouchers || [] });
     if (!locationId && next.locations?.length) setLocationId(String(next.locations.find(x => x.active)?.id || next.locations[0].id));
-    if (!supplierId && next.suppliers?.length) setSupplierId(String(next.suppliers.find(x => x.active)?.id || next.suppliers[0].id));
   };
   useEffect(() => { load().catch(e => setError(e.message)); }, []);
   const products = data.products.filter(p => p.active !== false);
@@ -31,19 +30,19 @@ export default function ReceivingWorkspace({ demo = false }) {
   const submit = async event => {
     event.preventDefault(); setError(''); setNotice('');
     if (demo) { setError('Bản dùng thử không thể ghi nhận nhập kho.'); return; }
-    if (!supplierId || !locationId) { setError('Vui lòng chọn nhà cung cấp và kho nhận.'); return; }
+    if (!supplierName.trim() || !locationId) { setError('Vui lòng nhập nhà cung cấp và chọn kho nhận.'); return; }
     if (lines.some(line => !line.product_id || !(line.location_id || locationId) || !Number.isSafeInteger(Number(line.quantity)) || Number(line.quantity) < 1 || !Number.isSafeInteger(Number(line.cost)) || Number(line.cost) < 0)) { setError('Kiểm tra lại sản phẩm, số lượng và giá nhập của từng dòng.'); return; }
     if (new Set(lines.map(line => `${line.product_id}:${line.location_id || locationId}`)).size !== lines.length) { setError('Một sách không thể lặp ở cùng một kệ trong phiếu. Hãy gộp số lượng.'); return; }
     setBusy(true);
     try {
       const reason = [invoiceCode.trim() ? `Mã hóa đơn NCC: ${invoiceCode.trim()}` : '', notes.trim()].filter(Boolean).join(' | ');
-      const draft = await api('/api/action/voucher.save', { type: 'in', supplier_id: Number(supplierId), reason, lines: lines.map(line => ({ product_id: Number(line.product_id), location_id: Number(line.location_id || locationId), quantity: Number(line.quantity), cost: Number(line.cost) })) });
+      const draft = await api('/api/action/voucher.save', { type: 'in', supplier_name: supplierName.trim(), reason, lines: lines.map(line => ({ product_id: Number(line.product_id), location_id: Number(line.location_id || locationId), quantity: Number(line.quantity), cost: Number(line.cost) })) });
       const result = await api('/api/action/voucher.confirm', { id: draft.id });
       setNotice(result.message || 'Đã xác nhận phiếu nhập và cập nhật tồn kho.');
-      setLines([emptyLine(locationId)]); setInvoiceCode(''); setNotes(''); await load();
+      setLines([emptyLine(locationId)]); setSupplierName(''); setInvoiceCode(''); setNotes(''); await load();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
-  const supplierName = id => data.suppliers.find(s => s.id === id)?.name || 'Nhà cung cấp đã ngừng hoạt động';
+  const supplierLabel = id => data.suppliers.find(s => s.id === id)?.name || 'Nhà cung cấp đã ngừng hoạt động';
   const lineSummary = voucher => (voucher.lines || []).map(line => `${products.find(p => p.id === line.product_id)?.name || `Sách #${line.product_id}`} × ${line.quantity} · ${moneyText(line.cost)} / cuốn`).join(', ');
   const voucherTotal = voucher => (voucher.lines || []).reduce((sum, line) => sum + Number(line.quantity || 0) * Number(line.cost || 0), 0);
   return <div className="receiving-workspace">
@@ -52,7 +51,7 @@ export default function ReceivingWorkspace({ demo = false }) {
       {error && <div className="form-error" role="alert">{error}</div>}{notice && <div className="form-success" role="status">{notice}</div>}
       <form onSubmit={submit}>
         <div className="receiving-form-grid">
-          <label>Nhà cung cấp <select required value={supplierId} onChange={e => setSupplierId(e.target.value)}><option value="">Chọn nhà cung cấp</option>{data.suppliers.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <label>Nhà cung cấp <input required value={supplierName} onChange={e => setSupplierName(e.target.value)} placeholder="Nhập tên nhà cung cấp" maxLength={120} list="receiving-supplier-suggestions" /><datalist id="receiving-supplier-suggestions">{data.suppliers.filter(s => s.active).map(s => <option key={s.id} value={s.name} />)}</datalist></label>
           <label>Kho nhận hàng <select required value={locationId} onChange={e => setLocationId(e.target.value)}><option value="">Chọn kho</option>{data.locations.filter(l => l.active).map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
           <label>Mã hóa đơn nhà cung cấp <input value={invoiceCode} onChange={e => setInvoiceCode(e.target.value)} placeholder="VD: HD-NCC-001" maxLength={100} /></label>
           <label>Ghi chú <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Tình trạng hàng, chiết khấu..." maxLength={400} /></label>
@@ -68,7 +67,7 @@ export default function ReceivingWorkspace({ demo = false }) {
     </section>
     <section className="receiving-panel"><div className="receiving-panel-heading"><div><h2>Lịch sử nhập hàng</h2><p>Theo dõi các phiếu nhập đã lập và trạng thái xác nhận.</p></div><input className="receiving-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm mã phiếu, nhà cung cấp, sách..." /></div>
       <div className="receiving-table-wrap"><table className="receiving-table receiving-history"><thead><tr><th>Mã phiếu</th><th>Thời gian nhập</th><th>Nhà cung cấp</th><th>Sản phẩm / giá nhập</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead><tbody>
-        {history.map(v => <tr key={v.id}><td>PN-{String(v.id).padStart(5, '0')}</td><td>{dateTime(v.confirmed_at || v.created_at)}</td><td>{supplierName(v.supplier_id)}</td><td>{lineSummary(v)}{v.reason && <small>{v.reason}</small>}</td><td className="receiving-line-total">{moneyText(voucherTotal(v))}</td><td><span className={v.status === 'confirmed' ? 'receiving-status-confirmed' : 'receiving-status-draft'}>{v.status === 'confirmed' ? 'Đã xác nhận' : 'Phiếu nháp'}</span></td></tr>)}
+        {history.map(v => <tr key={v.id}><td>PN-{String(v.id).padStart(5, '0')}</td><td>{dateTime(v.confirmed_at || v.created_at)}</td><td>{supplierLabel(v.supplier_id)}</td><td>{lineSummary(v)}{v.reason && <small>{v.reason}</small>}</td><td className="receiving-line-total">{moneyText(voucherTotal(v))}</td><td><span className={v.status === 'confirmed' ? 'receiving-status-confirmed' : 'receiving-status-draft'}>{v.status === 'confirmed' ? 'Đã xác nhận' : 'Phiếu nháp'}</span></td></tr>)}
         {!history.length && <tr><td colSpan="6" className="receiving-empty">Chưa có phiếu nhập hàng phù hợp.</td></tr>}
       </tbody></table></div>
     </section>
