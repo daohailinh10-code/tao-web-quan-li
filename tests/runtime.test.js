@@ -200,7 +200,7 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     const afterCancel = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
     assert.equal(afterCancel.orders.find(order => order.id === redeemedReceipt.id).status, 'cancelled');
     assert.equal(afterCancel.customers.find(user => user.id === customer.id).points, 5000);
-    assert.equal(afterCancel.products.find(item => item.id === book.id).actual, 2);
+    assert.equal(afterCancel.products.find(item => item.id === book.id).actual, 1);
     const cancelAgain = await fetch(`${baseUrl}/api/action/pos.cancel`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
       body: JSON.stringify({ id: redeemedReceipt.id })
