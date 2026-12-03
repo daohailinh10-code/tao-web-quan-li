@@ -20,14 +20,19 @@ export default function ShelfWorkspace({ user }) {
   const selected = active.find(item => Number(item.id) === Number(selectedId)) || null;
   const shelfRows = useMemo(() => selected ? data.stock.filter(row => Number(row.location_id) === Number(selected.id) && Number(row.quantity) > 0).map(row => ({ ...row, product: data.products.find(p => Number(p.id) === Number(row.product_id)) })).filter(row => row.product) : [], [selected, data.stock, data.products]);
   const totalBooks = shelfRows.reduce((sum, row) => sum + Number(row.quantity), 0);
+  const arrangedRows = [...shelfRows].sort((a, b) => String(a.product.category || '').localeCompare(String(b.product.category || ''), 'vi') || String(a.product.name || '').localeCompare(String(b.product.name || ''), 'vi'));
+  const cells = Array.from({ length: 50 }, (_, index) => arrangedRows[index] || null);
   const save = async event => {
     event.preventDefault(); setError(''); setNotice('');
     if (user.demo) return setError('Bản dùng thử không thể thay đổi sơ đồ kho.');
     if (!form.name.trim()) return setError('Nhập tên kệ sách.');
+    const used = active.filter(x => x.zone === form.zone.trim() && x.aisle === form.aisle.trim()).map(x => (Number(x.map_row || 1) - 1) * 5 + Number(x.map_col || 1));
+    const nextCell = Array.from({ length: 50 }, (_, i) => i + 1).find(i => !used.includes(i));
+    if (!nextCell) return setError('Dãy này đã đủ 50 kệ trên sơ đồ. Hãy tạo dãy mới.');
     setBusy(true);
     try {
-      await api('/api/action/location.save', { name: form.name.trim(), zone: form.zone.trim(), aisle: form.aisle.trim(), map_row: Number(form.map_row), map_col: Number(form.map_col) });
-      setForm(current => ({ ...current, name: '', map_col: String(Math.max(0, ...active.filter(x => x.zone === current.zone && x.aisle === current.aisle).map(x => Number(x.map_col))) + 1) }));
+      await api('/api/action/location.save', { name: form.name.trim(), zone: form.zone.trim(), aisle: form.aisle.trim(), map_row: Math.ceil(nextCell / 5), map_col: ((nextCell - 1) % 5) + 1 });
+      setForm(current => ({ ...current, name: '' }));
       setNotice('Đã thêm kệ vào sơ đồ.'); await load();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
@@ -39,7 +44,7 @@ export default function ShelfWorkspace({ user }) {
   };
   return <div className="shelf-workspace">
     <section className="shelf-overview">
-      <div className="shelf-heading"><div><span className="eyebrow">QUẢN LÝ KHO / SƠ ĐỒ</span><h2>Sơ đồ vị trí kệ sách</h2><p>Chọn một kệ để xem các đầu sách và số lượng đang lưu tại đó.</p></div><div className="shelf-count"><strong>{active.length}</strong><span>kệ đang hoạt động</span></div></div>
+      <div className="shelf-heading"><div><span className="eyebrow">QUẢN LÝ KHO / SƠ ĐỒ</span><h2>Sơ đồ vị trí kệ sách</h2><p>Mỗi kệ có 10 hàng × 5 ô. Sách tự xếp theo thể loại, sau đó theo tên đầu sách.</p></div><div className="shelf-count"><strong>{active.length}</strong><span>kệ đang hoạt động</span></div></div>
       {error && <div className="form-error" role="alert">{error}</div>}{notice && <div className="form-success" role="status">{notice}</div>}
       {!active.length ? <div className="shelf-empty">Chưa có kệ nào. Quản lý có thể tạo kệ đầu tiên ở biểu mẫu bên dưới.</div> : zones.map(zone => {
         const items = active.filter(item => (item.zone || 'Khu A') === zone);
@@ -50,7 +55,7 @@ export default function ShelfWorkspace({ user }) {
         })}</div></div>)}</div>;
       })}
     </section>
-    {selected && <section className="shelf-detail"><div className="shelf-detail-heading"><div><span className="eyebrow">CHI TIẾT VỊ TRÍ</span><h2>{selected.name}</h2><p>{selected.zone} · {selected.aisle} · Hàng {selected.map_row}, cột {selected.map_col}</p></div><div className="shelf-detail-total"><strong>{totalBooks}</strong><span>cuốn trên kệ</span></div></div><div className="shelf-book-list">{shelfRows.length ? shelfRows.map(row => <div className="shelf-book-row" key={row.product_id}><div><strong>{row.product.name}</strong><small>{row.product.sku} · {row.product.category || 'Chưa phân loại'}</small></div><b>{row.quantity} cuốn</b></div>) : <p>Kệ này hiện chưa có sách.</p>}</div>{user.role === 'owner' && <button type="button" className="shelf-disable" disabled={user.demo || totalBooks > 0} title={totalBooks > 0 ? 'Chuyển hết sách khỏi kệ trước khi ngừng sử dụng' : 'Ngừng sử dụng kệ'} onClick={() => toggleShelf(selected)}>{totalBooks > 0 ? 'Kệ đang có sách' : 'Ngừng sử dụng kệ'}</button>}</section>}
-    {user.role === 'owner' && <section className="shelf-create"><div><h2>Thêm kệ mới</h2><p>Có thể tạo không giới hạn số kệ, chia theo khu vực và dãy.</p></div><form onSubmit={save}><label>Tên kệ<input required maxLength="120" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Ví dụ: Kệ A7" /></label><label>Khu vực<input required maxLength="80" value={form.zone} onChange={e => setForm({ ...form, zone: e.target.value })} /></label><label>Dãy<input required maxLength="80" value={form.aisle} onChange={e => setForm({ ...form, aisle: e.target.value })} /></label><label>Hàng<input required type="number" min="1" max="30" value={form.map_row} onChange={e => setForm({ ...form, map_row: e.target.value })} /></label><label>Cột<input required type="number" min="1" max="30" value={form.map_col} onChange={e => setForm({ ...form, map_col: e.target.value })} /></label><button className="primary" disabled={busy || user.demo}>{busy ? 'Đang lưu…' : 'Thêm kệ vào sơ đồ'}</button></form></section>}
+    {selected && <section className="shelf-detail"><div className="shelf-detail-heading"><div><span className="eyebrow">CHI TIẾT VỊ TRÍ</span><h2>{selected.name}</h2><p>{selected.zone} · {selected.aisle} · Sơ đồ 10 hàng × 5 ô</p></div><div className="shelf-detail-total"><strong>{totalBooks}</strong><span>cuốn trên kệ</span></div></div><div className="shelf-cell-board" aria-label="Sơ đồ 10 hàng 5 ô của kệ">{cells.map((row, index) => <div className={'shelf-cell ' + (row ? 'occupied' : 'empty')} key={index} title={row ? row.product.name + ' · ' + row.quantity + ' cuốn' : 'Ô trống'}><small>H{Math.floor(index / 5) + 1} · Ô{index % 5 + 1}</small>{row ? <><strong>{row.product.name}</strong><span>{row.product.category || 'Chưa phân loại'}</span><b>{row.quantity} cuốn</b></> : <em>Trống</em>}</div>)}</div>{arrangedRows.length > 50 && <p className="shelf-overflow">Kệ có {arrangedRows.length} đầu sách; 50 đầu sách đầu tiên được hiển thị theo thứ tự thể loại và tên. Cần thêm kệ để xếp các đầu sách còn lại.</p>}{user.role === 'owner' && <button type="button" className="shelf-disable" disabled={user.demo || totalBooks > 0} title={totalBooks > 0 ? 'Chuyển hết sách khỏi kệ trước khi ngừng sử dụng' : 'Ngừng sử dụng kệ'} onClick={() => toggleShelf(selected)}>{totalBooks > 0 ? 'Kệ đang có sách' : 'Ngừng sử dụng kệ'}</button>}</section>}
+    {user.role === 'owner' && <section className="shelf-create"><div><h2>Thêm kệ mới</h2><p>Có thể tạo không giới hạn số kệ, chia theo khu vực và dãy.</p></div><form onSubmit={save}><label>Tên kệ<input required maxLength="120" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Ví dụ: Kệ A7" /></label><label>Khu vực<input required maxLength="80" value={form.zone} onChange={e => setForm({ ...form, zone: e.target.value })} /></label><label>Dãy<input required maxLength="80" value={form.aisle} onChange={e => setForm({ ...form, aisle: e.target.value })} /></label><button className="primary" disabled={busy || user.demo}>{busy ? 'Đang lưu…' : 'Thêm kệ vào sơ đồ'}</button></form></section>}
   </div>;
 }
