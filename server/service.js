@@ -182,8 +182,9 @@ export async function state(db, u) {
       db,
       "SELECT * FROM stock ORDER BY product_id,location_id",
     );
-    out.vouchers = await rows(db, "SELECT * FROM vouchers ORDER BY id DESC");
   }
+  if (can("inventory") || can("receiving") || can("shipping"))
+    out.vouchers = await rows(db, "SELECT * FROM vouchers ORDER BY id DESC");
   if (can("suppliers") || can("receiving"))
     out.suppliers = await rows(db, "SELECT * FROM suppliers ORDER BY id");
   if (can("customers"))
