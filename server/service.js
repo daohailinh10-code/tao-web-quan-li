@@ -947,8 +947,23 @@ async function saveVoucher(db, u, b) {
   let supplier_id = null,
     order_id = null,
     reference_id = null;
-  if (type === "in")
-    supplier_id = (await reference(db, "suppliers", b.supplier_id)).id;
+  if (type === "in") {
+    if (b.supplier_name) {
+      const supplierName = text(b.supplier_name, "Tên nhà cung cấp", 120);
+      const existingSupplier = await one(
+        db,
+        "SELECT * FROM suppliers WHERE LOWER(TRIM(name))=LOWER(TRIM($1)) AND active=TRUE ORDER BY id LIMIT 1",
+        [supplierName],
+      );
+      supplier_id = existingSupplier?.id || (await one(
+        db,
+        "INSERT INTO suppliers(name) VALUES($1) RETURNING id",
+        [supplierName],
+      )).id;
+    } else {
+      supplier_id = (await reference(db, "suppliers", b.supplier_id)).id;
+    }
+  }
   if (b.reference_id) {
     const ref = await one(
       db,
