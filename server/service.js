@@ -335,6 +335,32 @@ export async function command(db, u, action, b = {}) {
     await audit(db,u,action,`order:${order.id}`,null,{total:payable,gross_total:grossTotal,discount,customer_id:customerId,redeemed:redeemPoints,earned,points_balance:pointsBalance});
     return {id:order.id,total:payable,subtotal:grossTotal,discount,redeemed:redeemPoints,earned,points_balance:pointsBalance,message:"Thanh toán thành công."};
   }
+  if (action === "pos.cancel") {
+    permit(u, "orders");
+    const o = await getOrder(db, b.id);
+    if (!String(o.request_key || "").startsWith("pos-")) fail("Chỉ có thể hủy hóa đơn bán tại quầy ở mục này.", 409);
+    if (o.status === "cancelled") fail("Hóa đơn này đã được hủy trước đó.", 409);
+    if (o.status !== "completed" || o.paid !== true) fail("Chỉ hủy được hóa đơn đã thanh toán.", 409);
+    const saleAudit = await one(db, "SELECT after_data FROM audit WHERE action='pos.sale' AND entity=$1 ORDER BY id DESC LIMIT 1", [`order:${o.id}`]);
+    const sale = saleAudit?.after_data || {};
+    for (const line of (o.lines || [])) {
+      const productId = integer(line.product_id, "Mã sách");
+      const quantity = integer(line.quantity, "Số lượng");
+      const location = await one(db, "SELECT id FROM locations WHERE active ORDER BY id LIMIT 1");
+      if (!location) fail("Không tìm thấy vị trí kho để hoàn trả sách.", 409);
+      await db.query("INSERT INTO stock(product_id,location_id,quantity) VALUES($1,$2,0) ON CONFLICT DO NOTHING", [productId, location.id]);
+      const stock = await one(db, "UPDATE stock SET quantity=quantity+$3 WHERE product_id=$1 AND location_id=$2 RETURNING quantity", [productId, location.id, quantity]);
+      await db.query("INSERT INTO movements(product_id,location_id,delta,balance,actor) VALUES($1,$2,$3,$4,$5)", [productId, location.id, quantity, stock.quantity, u.id]);
+    }
+    if (o.user_id && (Number(sale.redeemed || 0) || Number(sale.earned || 0))) {
+      await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,0) ON CONFLICT(customer_id) DO NOTHING", [o.user_id]);
+      await db.query("UPDATE customer_points SET points=GREATEST(0,points-$2)+$3 WHERE customer_id=$1", [o.user_id, Number(sale.earned || 0), Number(sale.redeemed || 0)]);
+    }
+    const history = [...(o.history || []), { status: "cancelled", at: new Date().toISOString(), actor: u.id, note: optional(b.reason, 500) || "Hủy hóa đơn tại quầy" }];
+    await db.query("UPDATE orders SET status='cancelled',history=$1 WHERE id=$2", [json(history), o.id]);
+    await audit(db, u, action, `order:${o.id}`, { status: o.status, total: Number(o.total) }, { status: "cancelled", restored_lines: o.lines, reason: optional(b.reason, 500) });
+    return { id: o.id, message: "Đã hủy hóa đơn và hoàn trả sách vào kho." };
+  }
   if (action === "stock.receive") {
     owner(u);
     const p = await product(db,b.product_id,true);
