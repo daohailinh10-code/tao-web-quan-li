@@ -190,6 +190,23 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(redeemedReceipt.points_balance, 5400);
     const afterRedemption = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
     assert.equal(afterRedemption.customers.find(user => user.id === customer.id).points, 5400);
+    const cancelSale = await fetch(`${baseUrl}/api/action/pos.cancel`, {
+      method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
+      body: JSON.stringify({ id: redeemedReceipt.id, reason: 'Kiểm thử hủy hóa đơn' })
+    });
+    assert.equal(cancelSale.status, 200);
+    const cancelledReceipt = await cancelSale.json();
+    assert.match(cancelledReceipt.message, /hoàn trả sách/);
+    const afterCancel = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
+    assert.equal(afterCancel.orders.find(order => order.id === redeemedReceipt.id).status, 'cancelled');
+    assert.equal(afterCancel.customers.find(user => user.id === customer.id).points, 5000);
+    assert.equal(afterCancel.products.find(item => item.id === book.id).actual, 2);
+    const cancelAgain = await fetch(`${baseUrl}/api/action/pos.cancel`, {
+      method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
+      body: JSON.stringify({ id: redeemedReceipt.id })
+    });
+    assert.equal(cancelAgain.status, 409);
+
     const updatedCustomer = await fetch(`${baseUrl}/api/action/customer.save`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: cookie },
       body: JSON.stringify({ id: customer.id, version: customer.version, name: 'Khách đã sửa', phone: customer.phone, email: '', address: 'Hải Phòng' })
