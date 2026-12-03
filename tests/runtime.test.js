@@ -159,7 +159,7 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal((await sold.json()).earned, 5000);
     const guestSold = await fetch(`${baseUrl}/api/action/pos.sale`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
-      body: JSON.stringify({ lines: [{ product_id: book.id, quantity: 1 }] })
+      body: JSON.stringify({ payment_method: 'cash', lines: [{ product_id: book.id, quantity: 1 }] })
     });
     assert.equal(guestSold.status, 200);
     const guestSale = await guestSold.json();
@@ -168,12 +168,16 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(afterSale.products.find(item => item.id === book.id).actual, 2);
     assert.equal(afterSale.customers.find(item => item.id === customer.id).points, 5000);
     assert.equal(afterSale.orders.find(order => order.id === guestSale.id)?.customer_name, 'Khách lẻ');
+    assert.equal(afterSale.orders.find(order => order.id === guestSale.id)?.payment_method, 'cash');
     const newMemberSale = await fetch(`${baseUrl}/api/action/pos.sale`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: secondCookie },
-      body: JSON.stringify({ buyer_name: 'Khách tích điểm mới', buyer_phone: '0934567890', lines: [{ product_id: book.id, quantity: 1 }] })
+      body: JSON.stringify({ buyer_name: 'Khách tích điểm mới', buyer_phone: '0934567890', payment_method: 'bank_transfer', lines: [{ product_id: book.id, quantity: 1 }] })
     });
     assert.equal(newMemberSale.status, 200);
-    assert.equal((await newMemberSale.json()).earned, 2500);
+    const newMemberReceipt = await newMemberSale.json();
+    assert.equal(newMemberReceipt.earned, 2500);
+    const transferState = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
+    assert.equal(transferState.orders.find(order => order.id === newMemberReceipt.id)?.payment_method, 'bank_transfer');
     const createdMemberState = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
     assert.equal(createdMemberState.customers.find(user => user.phone === '0934567890').points, 2500);
     const redeemedSale = await fetch(`${baseUrl}/api/action/pos.sale`, {
@@ -234,6 +238,9 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
       body: JSON.stringify({ old_password: password, new_password: changedPassword })
     });
     assert.equal(change.status, 200);
+    const seededCatalogCount = (await db.query("SELECT COUNT(*)::int AS count FROM products WHERE active=TRUE AND sku LIKE 'S___'")).rows[0].count;
+    assert.equal(seededCatalogCount, 50);
+    assert.equal((await db.query("SELECT active FROM products WHERE sku='S051'")).rows[0].active, false);
     const seededCover = (await db.query("SELECT id,image FROM products WHERE sku='S001'")).rows[0];
     assert.match(seededCover.image, /^https:\/\/covers\.openlibrary\.org\/b\/id\//);
     await db.query('UPDATE products SET image=$1 WHERE id=$2', ['https://example.com/my-cover.jpg', seededCover.id]);
