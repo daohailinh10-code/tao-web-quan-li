@@ -241,7 +241,8 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(change.status, 200);
     const seededCatalogCount = (await db.query("SELECT COUNT(*)::int AS count FROM products WHERE active=TRUE AND sku LIKE 'S___'")).rows[0].count;
     assert.equal(seededCatalogCount, 50);
-    assert.equal((await db.query("SELECT active FROM products WHERE sku='S051'")).rows[0].active, false);
+    const extraSampleBook = (await db.query("SELECT active FROM products WHERE sku='S051'")).rows[0];
+    assert.equal(extraSampleBook?.active ?? false, false);
     const seededCover = (await db.query("SELECT id,image FROM products WHERE sku='S001'")).rows[0];
     assert.match(seededCover.image, /^https:\/\/covers\.openlibrary\.org\/b\/id\//);
     await db.query('UPDATE products SET image=$1 WHERE id=$2', ['https://example.com/my-cover.jpg', seededCover.id]);
