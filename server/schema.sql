@@ -97,10 +97,12 @@ CREATE TABLE IF NOT EXISTS orders (
     total NUMERIC(16,0) NOT NULL,
     history JSONB NOT NULL DEFAULT '[]',
     paid BOOLEAN NOT NULL DEFAULT FALSE,
+    payment_method TEXT NOT NULL DEFAULT 'unknown' CHECK(payment_method IN ('cash','bank_transfer','unknown')),
     created_at TIMESTAMPTZ DEFAULT NOW(),
     completed_at TIMESTAMPTZ,
     UNIQUE(user_id, request_key)
 );
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'unknown';
 
 -- 6. PHIẾU KHO (VOUCHERS) & LỊCH SỬ BIẾN ĐỘNG (MOVEMENTS)
 CREATE TABLE IF NOT EXISTS vouchers (
