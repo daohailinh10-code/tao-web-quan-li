@@ -167,3 +167,28 @@ body { background: #f8f7f4; }
 .book-table-empty { padding:32px!important; text-align:center; color:var(--muted)!important; }
 @media(max-width:1000px) { .book-filter-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }.book-filter-controls .book-filter-reset { justify-self:start; } }
 @media(max-width:600px) { .book-filter-panel { padding:12px; }.book-filter-search { align-items:stretch; flex-direction:column; gap:8px; }.book-filter-controls { grid-template-columns:1fr 1fr; }.book-filter-controls label { min-width:0; } }
+
+
+/* Invoice cancellation and compact pie charts */
+.invoice-management { margin-top: 20px; }
+.invoice-management .work-toolbar { align-items: flex-start; }
+.invoice-table-wrap { width:100%; overflow-x:auto; border:1px solid var(--line); border-radius:12px; }
+.invoice-table { width:100%; min-width:760px; border-collapse:collapse; font-size:12px; text-align:left; }
+.invoice-table th { padding:12px; background:#fff3f6; color:#a7355c; white-space:nowrap; }
+.invoice-table td { padding:12px; border-top:1px solid #f0e9e9; color:#526157; }
+.invoice-status { display:inline-flex; padding:5px 9px; border-radius:999px; font-size:11px; font-weight:750; white-space:nowrap; }
+.invoice-status.is-paid { background:#eaf6ef; color:#327451; }
+.invoice-status.is-cancelled { background:#fff0f1; color:#b3465c; }
+.work-card button.invoice-cancel { padding:7px 10px; border-color:#f2b9c4; background:#fff0f2; color:#b3465c; font-size:11px; font-weight:750; white-space:nowrap; }
+.work-card button.invoice-cancel:hover { background:#fce0e5; }
+.pie-chart-layout { display:flex; align-items:center; justify-content:center; gap:26px; min-height:190px; flex-wrap:wrap; }
+.pie-chart { width:174px; height:174px; flex:none; border-radius:50%; display:grid; place-items:center; }
+.pie-chart-hole { width:104px; height:104px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:white; }
+.pie-chart-hole strong { color:#a7355c; font-size:20px; line-height:1.2; }
+.pie-chart-hole span { color:#929b95; font-size:11px; margin-top:4px; }
+.pie-legend { flex:1; min-width:180px; display:grid; gap:11px; }
+.pie-legend-row { display:grid; grid-template-columns:10px minmax(80px,1fr) auto auto; align-items:center; gap:8px; font-size:12px; color:#65746a; }
+.pie-legend-row strong { color:#354d3f; font-variant-numeric:tabular-nums; }
+.pie-legend-row small { min-width:36px; text-align:right; color:#9aa49b; }
+.pie-dot { width:9px; height:9px; border-radius:50%; }
+@media(max-width:520px) { .pie-chart { width:145px; height:145px; }.pie-chart-hole { width:88px; height:88px; }.pie-legend-row { grid-template-columns:10px minmax(70px,1fr) auto; }.pie-legend-row small { grid-column:2; text-align:left; } }
