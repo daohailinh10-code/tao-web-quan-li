@@ -55,7 +55,8 @@ export default function ShelfWorkspace({ user }) {
         lines: [{ product_id: productId, location_id: Number(selected.id), target_id: targetId, quantity }]
       });
       const result = await api('/api/action/voucher.confirm', { id: draft.id });
-      setNotice(result.message || 'Đã chuyển sách sang kệ mới.');
+      setSelectedId(targetId);
+      setNotice(result.message || 'Đã chuyển sách sang kệ mới. Đang hiển thị kệ nhận.');
       setTransfer({ product_id: '', target_id: '', quantity: '1' });
       await load();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
@@ -74,12 +75,12 @@ export default function ShelfWorkspace({ user }) {
         const items = active.filter(item => (item.zone || 'Khu A') === zone);
         const aisles = [...new Set(items.map(item => item.aisle || 'Dãy 1'))];
         return <div className="shelf-zone" key={zone}><h3>{zone}</h3>{aisles.map(aisle => <div className="shelf-aisle" key={aisle}><div className="shelf-aisle-title">{aisle}</div><div className="shelf-map-grid">{items.filter(item => (item.aisle || 'Dãy 1') === aisle).map(item => {
-          const count = data.stock.filter(row => Number(row.location_id) === Number(item.id)).reduce((sum, row) => sum + Number(row.quantity), 0);
+          const count = data.stock.filter(row => Number(row.location_id) === Number(item.id) && Number(row.quantity) > 0).reduce((sum, row) => sum + Number(row.quantity), 0);
           return <button type="button" key={item.id} className={`shelf-tile ${Number(selectedId) === Number(item.id) ? 'selected' : ''}`} style={{ gridRow: Math.max(1, Number(item.map_row) || 1), gridColumn: Math.max(1, Number(item.map_col) || 1) }} onClick={() => setSelectedId(item.id)}><span className="shelf-tile-icon">▤</span><strong>{item.name}</strong><small>{count} cuốn</small></button>;
         })}</div></div>)}</div>;
       })}
     </section>
-    {selected && <section className="shelf-detail"><div className="shelf-detail-heading"><div><span className="eyebrow">CHI TIẾT VỊ TRÍ</span><h2>{selected.name}</h2><p>{selected.zone} · {selected.aisle} · Sơ đồ 10 hàng × 5 ô</p></div><div className="shelf-detail-total"><strong>{totalBooks}</strong><span>cuốn trên kệ</span></div></div><div className="shelf-cell-board" aria-label="Sơ đồ 10 hàng 5 ô của kệ">{cells.map((row, index) => <div className={'shelf-cell ' + (row ? 'occupied' : 'empty')} key={index} title={row ? row.product.name + ' · ' + row.quantity + ' cuốn' : 'Ô trống'}><small>H{Math.floor(index / 5) + 1} · Ô{index % 5 + 1}</small>{row ? <><strong>{row.product.name}</strong><span>{row.product.category || 'Chưa phân loại'}</span><b>{row.quantity} cuốn</b></> : <em>Trống</em>}</div>)}</div>{user.role === 'owner' || user.role === 'employee' ? <form className="shelf-transfer" onSubmit={submitTransfer}>
+    {selected && <section className="shelf-detail"><div className="shelf-detail-heading"><div><span className="eyebrow">CHI TIẾT VỊ TRÍ</span><h2>{selected.name}</h2><p>{selected.zone} · {selected.aisle} · Hàng {selected.map_row || 1} · Ô {selected.map_col || 1}</p></div><div className="shelf-detail-total"><strong>{totalBooks}</strong><span>cuốn trên kệ</span></div></div><div className="shelf-cell-board" aria-label="Sơ đồ 10 hàng 5 ô của kệ">{cells.map((row, index) => <div className={'shelf-cell ' + (row ? 'occupied' : 'empty')} key={index} title={row ? row.product.name + ' · ' + row.quantity + ' cuốn' : 'Ô trống'}><small>H{Math.floor(index / 5) + 1} · Ô{index % 5 + 1}</small>{row ? <><strong>{row.product.name}</strong><span>{row.product.category || 'Chưa phân loại'}</span><b>{row.quantity} cuốn</b></> : <em>Trống</em>}</div>)}</div>{user.role === 'owner' || user.role === 'employee' ? <form className="shelf-transfer" onSubmit={submitTransfer}>
       <div className="shelf-transfer-heading"><div><h3>Chuyển sách sang kệ khác</h3><p>Chọn sách, số lượng và kệ nhận. Tồn kho tổng được giữ nguyên.</p></div></div>
       {shelfRows.length ? <div className="shelf-transfer-fields">
         <label>Đầu sách<select required value={transfer.product_id || String(shelfRows[0].product_id)} onChange={e => setTransfer(current => ({ ...current, product_id: e.target.value }))}>{shelfRows.map(row => <option key={row.product_id} value={row.product_id}>{row.product.name} · Còn {row.quantity} cuốn</option>)}</select></label>
