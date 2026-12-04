@@ -9,6 +9,7 @@ export default function ShelfWorkspace({ user }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [transfer, setTransfer] = useState({ product_id: '', target_id: '', quantity: '1' });
   const load = async () => {
     const next = await api('/api/state');
     setData({ locations: next.locations || [], stock: next.stock || [], products: next.products || [] });
@@ -36,6 +37,29 @@ export default function ShelfWorkspace({ user }) {
       setNotice('Đã thêm kệ vào sơ đồ.'); await load();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
+  const submitTransfer = async event => {
+    event.preventDefault(); setError(''); setNotice('');
+    if (user.demo) return setError('Bản dùng thử không thể chuyển sách giữa các kệ.');
+    const productId = Number(transfer.product_id || shelfRows[0]?.product_id);
+    const targetId = Number(transfer.target_id);
+    const quantity = Number(transfer.quantity);
+    const sourceRow = shelfRows.find(row => Number(row.product_id) === productId);
+    if (!sourceRow) return setError('Chọn đầu sách đang có trên kệ.');
+    if (!targetId || targetId === Number(selected.id)) return setError('Chọn một kệ đích khác kệ hiện tại.');
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > Number(sourceRow.quantity)) return setError(`Số lượng chuyển phải từ 1 đến ${sourceRow.quantity} cuốn.`);
+    setBusy(true);
+    try {
+      const draft = await api('/api/action/voucher.save', {
+        type: 'transfer',
+        reason: `Chuyển ${quantity} cuốn ${sourceRow.product.name} từ ${selected.name} sang ${data.locations.find(item => Number(item.id) === targetId)?.name || 'kệ đích'}`,
+        lines: [{ product_id: productId, location_id: Number(selected.id), target_id: targetId, quantity }]
+      });
+      const result = await api('/api/action/voucher.confirm', { id: draft.id });
+      setNotice(result.message || 'Đã chuyển sách sang kệ mới.');
+      setTransfer({ product_id: '', target_id: '', quantity: '1' });
+      await load();
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
   const toggleShelf = async shelf => {
     if (user.demo) return;
     setError(''); setNotice('');
@@ -55,7 +79,15 @@ export default function ShelfWorkspace({ user }) {
         })}</div></div>)}</div>;
       })}
     </section>
-    {selected && <section className="shelf-detail"><div className="shelf-detail-heading"><div><span className="eyebrow">CHI TIẾT VỊ TRÍ</span><h2>{selected.name}</h2><p>{selected.zone} · {selected.aisle} · Sơ đồ 10 hàng × 5 ô</p></div><div className="shelf-detail-total"><strong>{totalBooks}</strong><span>cuốn trên kệ</span></div></div><div className="shelf-cell-board" aria-label="Sơ đồ 10 hàng 5 ô của kệ">{cells.map((row, index) => <div className={'shelf-cell ' + (row ? 'occupied' : 'empty')} key={index} title={row ? row.product.name + ' · ' + row.quantity + ' cuốn' : 'Ô trống'}><small>H{Math.floor(index / 5) + 1} · Ô{index % 5 + 1}</small>{row ? <><strong>{row.product.name}</strong><span>{row.product.category || 'Chưa phân loại'}</span><b>{row.quantity} cuốn</b></> : <em>Trống</em>}</div>)}</div>{arrangedRows.length > 50 && <p className="shelf-overflow">Kệ có {arrangedRows.length} đầu sách; 50 đầu sách đầu tiên được hiển thị theo thứ tự thể loại và tên. Cần thêm kệ để xếp các đầu sách còn lại.</p>}{user.role === 'owner' && <button type="button" className="shelf-disable" disabled={user.demo || totalBooks > 0} title={totalBooks > 0 ? 'Chuyển hết sách khỏi kệ trước khi ngừng sử dụng' : 'Ngừng sử dụng kệ'} onClick={() => toggleShelf(selected)}>{totalBooks > 0 ? 'Kệ đang có sách' : 'Ngừng sử dụng kệ'}</button>}</section>}
+    {selected && <section className="shelf-detail"><div className="shelf-detail-heading"><div><span className="eyebrow">CHI TIẾT VỊ TRÍ</span><h2>{selected.name}</h2><p>{selected.zone} · {selected.aisle} · Sơ đồ 10 hàng × 5 ô</p></div><div className="shelf-detail-total"><strong>{totalBooks}</strong><span>cuốn trên kệ</span></div></div><div className="shelf-cell-board" aria-label="Sơ đồ 10 hàng 5 ô của kệ">{cells.map((row, index) => <div className={'shelf-cell ' + (row ? 'occupied' : 'empty')} key={index} title={row ? row.product.name + ' · ' + row.quantity + ' cuốn' : 'Ô trống'}><small>H{Math.floor(index / 5) + 1} · Ô{index % 5 + 1}</small>{row ? <><strong>{row.product.name}</strong><span>{row.product.category || 'Chưa phân loại'}</span><b>{row.quantity} cuốn</b></> : <em>Trống</em>}</div>)}</div>{user.role === 'owner' || user.permissions?.includes('inventory') ? <form className="shelf-transfer" onSubmit={submitTransfer}>
+      <div className="shelf-transfer-heading"><div><h3>Chuyển sách sang kệ khác</h3><p>Chọn sách, số lượng và kệ nhận. Tồn kho tổng được giữ nguyên.</p></div></div>
+      {shelfRows.length ? <div className="shelf-transfer-fields">
+        <label>Đầu sách<select required value={transfer.product_id || String(shelfRows[0].product_id)} onChange={e => setTransfer(current => ({ ...current, product_id: e.target.value }))}>{shelfRows.map(row => <option key={row.product_id} value={row.product_id}>{row.product.name} · Còn {row.quantity} cuốn</option>)}</select></label>
+        <label>Kệ nhận<select required value={transfer.target_id} onChange={e => setTransfer(current => ({ ...current, target_id: e.target.value }))}><option value="">Chọn kệ đích</option>{active.filter(item => Number(item.id) !== Number(selected.id)).map(item => <option key={item.id} value={item.id}>{item.name} · {item.zone} · {item.aisle}</option>)}</select></label>
+        <label>Số lượng chuyển<input required type="number" min="1" max={shelfRows.find(row => String(row.product_id) === String(transfer.product_id || shelfRows[0].product_id))?.quantity || 1} step="1" value={transfer.quantity} onChange={e => setTransfer(current => ({ ...current, quantity: e.target.value }))} /></label>
+        <button className="primary" type="submit" disabled={busy || user.demo || active.length < 2}>{busy ? 'Đang chuyển…' : 'Xác nhận chuyển sách'}</button>
+      </div> : <p className="shelf-transfer-empty">Kệ này chưa có sách để chuyển.</p>}
+    </form> : null}{arrangedRows.length > 50 && <p className="shelf-overflow">Kệ có {arrangedRows.length} đầu sách; 50 đầu sách đầu tiên được hiển thị theo thứ tự thể loại và tên. Cần thêm kệ để xếp các đầu sách còn lại.</p>}{user.role === 'owner' && <button type="button" className="shelf-disable" disabled={user.demo || totalBooks > 0} title={totalBooks > 0 ? 'Chuyển hết sách khỏi kệ trước khi ngừng sử dụng' : 'Ngừng sử dụng kệ'} onClick={() => toggleShelf(selected)}>{totalBooks > 0 ? 'Kệ đang có sách' : 'Ngừng sử dụng kệ'}</button>}</section>}
     {user.role === 'owner' && <section className="shelf-create"><div><h2>Thêm kệ mới</h2><p>Có thể tạo không giới hạn số kệ, chia theo khu vực và dãy.</p></div><form onSubmit={save}><label>Tên kệ<input required maxLength="120" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Ví dụ: Kệ A7" /></label><label>Khu vực<input required maxLength="80" value={form.zone} onChange={e => setForm({ ...form, zone: e.target.value })} /></label><label>Dãy<input required maxLength="80" value={form.aisle} onChange={e => setForm({ ...form, aisle: e.target.value })} /></label><button className="primary" disabled={busy || user.demo}>{busy ? 'Đang lưu…' : 'Thêm kệ vào sơ đồ'}</button></form></section>}
   </div>;
 }
