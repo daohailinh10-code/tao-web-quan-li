@@ -290,7 +290,7 @@ export default function App() {
   if (loading) return <div className="app-loading"><BookOpen size={32} /> Đang mở PinkBook…</div>;
   if (!currentUser) return <Login initialError={authError} onLogin={async user => { setCurrentUser(user); setAuthError(''); try { await refreshPeople(); } catch (error) { setAuthError(error.message); } }} />;
 
-  const visibleSections = (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || currentUser.permissions?.includes('receiving')).filter(section => section.id !== 'sokeo' || (!currentUser.demo && (currentUser.role === 'owner' || currentUser.permissions?.includes('inventory') || currentUser.permissions?.includes('products'))));
+  const visibleSections = (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || currentUser.role === 'employee').filter(section => section.id !== 'sokeo' || (!currentUser.demo && (currentUser.role === 'owner' || currentUser.role === 'employee')));
   const active = visibleSections.find(section => section.id === activeTab) || visibleSections[0];
   if (!active) return <div className="app-loading">Tài khoản chưa được cấp quyền. Vui lòng liên hệ quản lý. <button onClick={logout}>Đăng xuất</button></div>;
   const initials = currentUser.name?.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase() || 'PB';
