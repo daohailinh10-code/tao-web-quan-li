@@ -187,7 +187,10 @@ export default function App() {
         hasDraft = Boolean(draft && (draft.cart?.length || draft.buyerName || draft.buyerPhone || Number(draft.redeemPoints || 0) > 0));
       } catch { localStorage.removeItem(posDraftKey); }
       if (hasDraft) {
-        const keep = window.confirm('Bạn có muốn lưu đơn hàng này không?\\n\\nChọn OK để lưu tiến trình và tiếp tục khi quay lại trang Thanh toán.\\nChọn Hủy để bỏ đơn đang làm.');
+        const keep = window.confirm('Bạn có muốn lưu đơn hàng này không?\
+\
+Chọn OK để lưu tiến trình và tiếp tục khi quay lại trang Thanh toán.\
+Chọn Hủy để bỏ đơn đang làm.');
         if (!keep) localStorage.removeItem(posDraftKey);
       }
     }
@@ -205,7 +208,9 @@ export default function App() {
   const [books, setBooks] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [employees, setEmployees] = useState([]);
-  const [accounts, setAccounts] = useState([]);\n  const [stock, setStock] = useState([]);\n  const [locations, setLocations] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [stock, setStock] = useState([]);
+  const [locations, setLocations] = useState([]);
 
   const refreshPeople = async () => {
     const data = await request('/api/state');
@@ -213,6 +218,8 @@ export default function App() {
     setAccounts(data.users || []);
     setBooks(data.products || []);
     setInvoices(data.orders || []);
+    setStock(data.stock || []);
+    setLocations(data.locations || []);
     setEmployees((data.users || []).filter(user => user.role === 'employee'));
     return data;
   };
@@ -257,6 +264,8 @@ export default function App() {
         setAccounts(data.users || []);
         setBooks(data.products || []);
         setInvoices(data.orders || []);
+    setStock(data.stock || []);
+    setLocations(data.locations || []);
         setEmployees((data.users || []).filter(user => user.role === 'employee'));
       } catch {
         // Giữ dữ liệu đang hiển thị khi mạng chập chờn; lần đồng bộ tiếp theo sẽ thử lại.
@@ -286,6 +295,8 @@ export default function App() {
         setAccounts(data.users || []);
         setBooks(data.products || []);
         setInvoices(data.orders || []);
+    setStock(data.stock || []);
+    setLocations(data.locations || []);
         setEmployees((data.users || []).filter(user => user.role === 'employee'));
       }
     }).catch(error => {
@@ -354,7 +365,8 @@ export default function App() {
           <div className="page-heading"><div><span className="eyebrow">PINKBOOK / QUẢN LÝ</span><h1>{active.label}</h1><p>{active.description}</p></div><div className="heading-actions">{currentUser.role === 'owner' && <a className="primary backup-download" href="/api/backup/excel"><FileSpreadsheet size={17} /> Sao lưu Excel</a>}<div className="heading-icon"><ActiveIcon size={26} strokeWidth={1.8} /></div></div></div>
           {authError && <div className="form-error workspace-error" role="alert">{authError}</div>}
           {currentUser.demo && <div className="demo-banner">Bạn đang xem bản dùng thử nhân viên. Thao tác lưu dữ liệu và thanh toán được khóa; hãy đăng ký tài khoản để sử dụng thật.</div>}
-          {active.id === 'trangchu' && <HomeWorkspace books={books} invoices={invoices} customers={customers} employees={employees} stock={stock} locations={locations} onNavigate={id => setActiveTab(id)} />}\n          {active.id === 'sach' && <BookWorkspace user={currentUser} />}
+          {active.id === 'trangchu' && <HomeWorkspace books={books} invoices={invoices} customers={customers} employees={employees} stock={stock} locations={locations} onNavigate={id => setActiveTab(id)} />}
+          {active.id === 'sach' && <BookWorkspace user={currentUser} />}
           {active.id === 'banhang' && <SalesWorkspace demo={currentUser.demo} draftKey={posDraftKey} />}
           {active.id === 'nhaphang' && <ReceivingWorkspace demo={currentUser.demo} />}
           {active.id === 'sokeo' && <ShelfWorkspace user={currentUser} />}
