@@ -73,11 +73,28 @@ export default function ShelfWorkspace({ user }) {
       {error && <div className="form-error" role="alert">{error}</div>}{notice && <div className="form-success" role="status">{notice}</div>}
       {!active.length ? <div className="shelf-empty">Chưa có kệ nào. Quản lý có thể tạo kệ đầu tiên ở biểu mẫu bên dưới.</div> : zones.map(zone => {
         const items = active.filter(item => (item.zone || 'Khu A') === zone);
-        const aisles = [...new Set(items.map(item => item.aisle || 'Dãy 1'))];
-        return <div className="shelf-zone" key={zone}><h3>{zone}</h3>{aisles.map(aisle => <div className="shelf-aisle" key={aisle}><div className="shelf-aisle-title">{aisle}</div><div className="shelf-map-grid">{items.filter(item => (item.aisle || 'Dãy 1') === aisle).map(item => {
-          const count = data.stock.filter(row => Number(row.location_id) === Number(item.id) && Number(row.quantity) > 0).reduce((sum, row) => sum + Number(row.quantity), 0);
-          return <button type="button" key={item.id} className={`shelf-tile ${Number(selectedId) === Number(item.id) ? 'selected' : ''}`} style={{ gridRow: Math.max(1, Number(item.map_row) || 1), gridColumn: Math.max(1, Number(item.map_col) || 1) }} onClick={() => setSelectedId(item.id)}><span className="shelf-tile-icon">▤</span><strong>{item.name}</strong><small>{count} cuốn</small></button>;
-        })}</div></div>)}</div>;
+        const aisles = [...new Set(items.map(item => String(item.aisle || 'Dãy 1').trim() || 'Dãy 1'))];
+        return <div className="shelf-zone" key={zone}><h3>{zone}</h3>{aisles.map(aisle => {
+          const aisleItems = items.filter(item => (String(item.aisle || 'Dãy 1').trim() || 'Dãy 1') === aisle);
+          const occupied = new Set();
+          const positions = new Map();
+          [...aisleItems].sort((a,b) => Number(a.map_row || 1) - Number(b.map_row || 1) || Number(a.map_col || 1) - Number(b.map_col || 1) || Number(a.id) - Number(b.id)).forEach(item => {
+            let row = Number(item.map_row), col = Number(item.map_col);
+            let cell = (row - 1) * 5 + col;
+            if (!Number.isInteger(row) || row < 1 || row > 10 || !Number.isInteger(col) || col < 1 || col > 5 || occupied.has(cell)) {
+              cell = Array.from({ length: 50 }, (_, index) => index + 1).find(value => !occupied.has(value));
+            }
+            if (cell) {
+              occupied.add(cell);
+              positions.set(Number(item.id), { row: Math.ceil(cell / 5), col: ((cell - 1) % 5) + 1 });
+            }
+          });
+          return <div className="shelf-aisle" key={aisle}><div className="shelf-aisle-title">{aisle}</div><div className="shelf-map-grid">{aisleItems.map(item => {
+            const count = data.stock.filter(row => Number(row.location_id) === Number(item.id) && Number(row.quantity) > 0).reduce((sum, row) => sum + Number(row.quantity), 0);
+            const position = positions.get(Number(item.id)) || { row: 1, col: 1 };
+            return <button type="button" key={item.id} className={`shelf-tile ${Number(selectedId) === Number(item.id) ? 'selected' : ''}`} style={{ gridRow: position.row, gridColumn: position.col }} onClick={() => setSelectedId(item.id)}><span className="shelf-tile-icon">▤</span><strong>{item.name}</strong><small>{count} cuốn</small></button>;
+          })}</div></div>;
+        })}</div>;
       })}
     </section>
     {selected && <section className="shelf-detail"><div className="shelf-detail-heading"><div><span className="eyebrow">CHI TIẾT VỊ TRÍ</span><h2>{selected.name}</h2><p>{selected.zone} · {selected.aisle} · Hàng {selected.map_row || 1} · Ô {selected.map_col || 1}</p></div><div className="shelf-detail-total"><strong>{totalBooks}</strong><span>cuốn trên kệ</span></div></div><div className="shelf-cell-board" aria-label="Sơ đồ 10 hàng 5 ô của kệ">{cells.map((row, index) => <div className={'shelf-cell ' + (row ? 'occupied' : 'empty')} key={index} title={row ? row.product.name + ' · ' + row.quantity + ' cuốn' : 'Ô trống'}><small>H{Math.floor(index / 5) + 1} · Ô{index % 5 + 1}</small>{row ? <><strong>{row.product.name}</strong><span>{row.product.category || 'Chưa phân loại'}</span><b>{row.quantity} cuốn</b></> : <em>Trống</em>}</div>)}</div>{user.role === 'owner' || user.role === 'employee' ? <form className="shelf-transfer" onSubmit={submitTransfer}>
