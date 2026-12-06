@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, BookOpen, CalendarCheck, ChevronRight, CircleHelp, FileSpreadsheet, KeyRound, LogOut, Menu, ShoppingCart, Truck, UserCheck, Users, X, Layers } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarCheck, Home, ChevronRight, CircleHelp, FileSpreadsheet, KeyRound, LogOut, Menu, ShoppingCart, Truck, UserCheck, Users, X, Layers } from 'lucide-react';
 import BookWorkspace from './book_workspace.jsx';
 import SalesWorkspace from './sales_workspace.jsx';
 import StaffWorkspace from './staff_workspace.jsx';
@@ -10,6 +10,7 @@ import ShelfWorkspace from './shelf_workspace.jsx';
 import './app.css';
 
 const sections = [
+  { id: 'trangchu', label: 'Trang chủ', description: 'Tổng quan hoạt động cửa hàng', icon: Home },
   { id: 'sach', label: 'Quản lý sách', description: 'Danh mục, giá bán và tồn kho', icon: BookOpen },
   { id: 'banhang', label: 'Bán hàng', description: 'Đơn hàng và thanh toán', icon: ShoppingCart },
   { id: 'nhaphang', label: 'Nhập hàng', description: 'Phiếu nhập và cập nhật tồn kho', icon: Truck },
@@ -148,8 +149,36 @@ function AccountApproval({ accounts, refreshPeople, request }) {
   </section>;
 }
 
+function HomeWorkspace({ books, invoices, customers, employees, stock, locations, onNavigate }) {
+  const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value) || 0);
+  const today = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const activeLocations = locations.filter(item => item.active);
+  const lowStock = books.filter(book => {
+    const quantity = stock.filter(row => Number(row.product_id) === Number(book.id)).reduce((sum, row) => sum + Number(row.quantity || 0), 0);
+    return quantity > 0 && quantity <= 5;
+  });
+  const recent = [...invoices].sort((a,b) => String(b.created_at || b.date || '').localeCompare(String(a.created_at || a.date || ''))).slice(0,5);
+  const revenue = invoices.filter(order => !['cancelled','canceled','đã hủy','huy'].includes(String(order.status || '').toLowerCase())).reduce((sum, order) => sum + Number(order.total || order.grand_total || order.amount || 0), 0);
+  const shortcuts = [{id:'sach',title:'Quản lý sách',desc:'Danh mục và tồn kho',icon:BookOpen},{id:'banhang',title:'Bán hàng',desc:'Tạo đơn và thanh toán',icon:ShoppingCart},{id:'nhaphang',title:'Nhập hàng',desc:'Cập nhật sách nhập',icon:Truck},{id:'sokeo',title:'Vị trí kệ sách',desc:'Theo dõi sơ đồ kho',icon:Layers}];
+  return <div className="home-dashboard">
+    <section className="home-welcome"><div><span className="eyebrow">PINKBOOK MANAGER</span><h2>Chào mừng trở lại!</h2><p>Đây là tình hình hoạt động cửa hàng của bạn hôm nay.</p></div><div className="home-date">{today}</div></section>
+    <div className="home-metrics">
+      <article><span>Tổng đầu sách</span><strong>{books.length}</strong><small>Đầu sách đang quản lý</small><BookOpen /></article>
+      <article><span>Đơn hàng</span><strong>{invoices.length}</strong><small>Tổng đơn đã ghi nhận</small><ShoppingCart /></article>
+      <article><span>Khách hàng</span><strong>{customers.length}</strong><small>Hồ sơ khách hàng</small><Users /></article>
+      <article><span>Nhân viên</span><strong>{employees.length}</strong><small>Tài khoản nhân viên</small><UserCheck /></article>
+    </div>
+    <section className="home-shortcuts"><div className="home-section-title"><div><h3>Truy cập nhanh</h3><p>Đi đến chức năng thường dùng</p></div></div><div className="home-shortcut-grid">{shortcuts.map(item=>{const Icon=item.icon;return <button key={item.id} onClick={()=>onNavigate(item.id)}><span><Icon size={20}/></span><strong>{item.title}</strong><small>{item.desc}</small><ChevronRight size={17}/></button>;})}</div></section>
+    <div className="home-lower-grid">
+      <section className="home-panel"><div className="home-section-title"><div><h3>Tình hình kho</h3><p>Thông tin vị trí và cảnh báo tồn kho</p></div><button onClick={()=>onNavigate('sokeo')}>Xem sơ đồ</button></div><div className="home-stock-summary"><div><strong>{activeLocations.length}</strong><span>Vị trí đang hoạt động</span></div><div><strong>{stock.reduce((sum,row)=>sum+Number(row.quantity||0),0)}</strong><span>Tổng số cuốn trong kho</span></div><div><strong>{lowStock.length}</strong><span>Đầu sách sắp hết</span></div></div>{lowStock.length>0?<div className="home-alert"><strong>Cần chú ý tồn kho</strong><span>{lowStock.slice(0,4).map(book=>book.name).join(' · ')}</span></div>:<div className="home-ok">Chưa có đầu sách nào ở mức tồn kho thấp (≤ 5 cuốn).</div>}</section>
+      <section className="home-panel"><div className="home-section-title"><div><h3>Tổng quan doanh thu</h3><p>Giá trị đơn hàng hiện có</p></div></div><strong className="home-revenue">{money(revenue)}</strong><p className="home-muted">Tổng hợp từ dữ liệu hóa đơn đang lưu trong hệ thống.</p></section>
+    </div>
+    <section className="home-panel home-recent"><div className="home-section-title"><div><h3>Đơn hàng gần đây</h3><p>5 hóa đơn mới nhất</p></div><button onClick={()=>onNavigate('banhang')}>Mở bán hàng</button></div>{recent.length?<div className="home-table-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ngày tạo</th><th>Giá trị</th><th>Trạng thái</th></tr></thead><tbody>{recent.map((order,index)=><tr key={order.id||index}><td>{order.code||order.invoice_code||order.id||'—'}</td><td>{order.customer_name||order.buyer_name||'Khách lẻ'}</td><td>{order.created_at||order.date?new Date(order.created_at||order.date).toLocaleDateString('vi-VN'):'—'}</td><td>{money(order.total||order.grand_total||order.amount)}</td><td>{order.status||'Hoàn thành'}</td></tr>)}</tbody></table></div>:<div className="home-empty">Chưa có hóa đơn. Đơn hàng mới sẽ xuất hiện tại đây.</div>}</section>
+  </div>;
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState('sach');
+  const [activeTab, setActiveTab] = useState('trangchu');
   const navigateToSection = section => {
     if (activeTab === 'banhang' && section.id !== 'banhang') {
       let hasDraft = false;
@@ -158,7 +187,10 @@ export default function App() {
         hasDraft = Boolean(draft && (draft.cart?.length || draft.buyerName || draft.buyerPhone || Number(draft.redeemPoints || 0) > 0));
       } catch { localStorage.removeItem(posDraftKey); }
       if (hasDraft) {
-        const keep = window.confirm('Bạn có muốn lưu đơn hàng này không?\\n\\nChọn OK để lưu tiến trình và tiếp tục khi quay lại trang Thanh toán.\\nChọn Hủy để bỏ đơn đang làm.');
+        const keep = window.confirm('Bạn có muốn lưu đơn hàng này không?\
+\
+Chọn OK để lưu tiến trình và tiếp tục khi quay lại trang Thanh toán.\
+Chọn Hủy để bỏ đơn đang làm.');
         if (!keep) localStorage.removeItem(posDraftKey);
       }
     }
@@ -177,6 +209,8 @@ export default function App() {
   const [invoices, setInvoices] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [stock, setStock] = useState([]);
+  const [locations, setLocations] = useState([]);
 
   const refreshPeople = async () => {
     const data = await request('/api/state');
@@ -184,6 +218,8 @@ export default function App() {
     setAccounts(data.users || []);
     setBooks(data.products || []);
     setInvoices(data.orders || []);
+    setStock(data.stock || []);
+    setLocations(data.locations || []);
     setEmployees((data.users || []).filter(user => user.role === 'employee'));
     return data;
   };
@@ -228,6 +264,8 @@ export default function App() {
         setAccounts(data.users || []);
         setBooks(data.products || []);
         setInvoices(data.orders || []);
+    setStock(data.stock || []);
+    setLocations(data.locations || []);
         setEmployees((data.users || []).filter(user => user.role === 'employee'));
       } catch {
         // Giữ dữ liệu đang hiển thị khi mạng chập chờn; lần đồng bộ tiếp theo sẽ thử lại.
@@ -257,6 +295,8 @@ export default function App() {
         setAccounts(data.users || []);
         setBooks(data.products || []);
         setInvoices(data.orders || []);
+    setStock(data.stock || []);
+    setLocations(data.locations || []);
         setEmployees((data.users || []).filter(user => user.role === 'employee'));
       }
     }).catch(error => {
@@ -325,6 +365,7 @@ export default function App() {
           <div className="page-heading"><div><span className="eyebrow">PINKBOOK / QUẢN LÝ</span><h1>{active.label}</h1><p>{active.description}</p></div><div className="heading-actions">{currentUser.role === 'owner' && <a className="primary backup-download" href="/api/backup/excel"><FileSpreadsheet size={17} /> Sao lưu Excel</a>}<div className="heading-icon"><ActiveIcon size={26} strokeWidth={1.8} /></div></div></div>
           {authError && <div className="form-error workspace-error" role="alert">{authError}</div>}
           {currentUser.demo && <div className="demo-banner">Bạn đang xem bản dùng thử nhân viên. Thao tác lưu dữ liệu và thanh toán được khóa; hãy đăng ký tài khoản để sử dụng thật.</div>}
+          {active.id === 'trangchu' && <HomeWorkspace books={books} invoices={invoices} customers={customers} employees={employees} stock={stock} locations={locations} onNavigate={id => setActiveTab(id)} />}
           {active.id === 'sach' && <BookWorkspace user={currentUser} />}
           {active.id === 'banhang' && <SalesWorkspace demo={currentUser.demo} draftKey={posDraftKey} />}
           {active.id === 'nhaphang' && <ReceivingWorkspace demo={currentUser.demo} />}
