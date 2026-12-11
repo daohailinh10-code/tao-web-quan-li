@@ -47,7 +47,7 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
   const validMember = name.length > 0 && /^\d{9,15}$/.test(phone.replace(/[\s+()-]/g, '')) && !nameMismatch && (Boolean(customer) || !samePhone);
   const discount = buyerMode === 'member' ? Number(redeemPoints || 0) : 0;
   const payable = Math.max(0, total - discount);
-  const earnedPoints = buyerMode === 'member' ? Math.floor(payable * 0.05) : 0;
+  const earnedPoints = buyerMode === 'member' ? Math.floor(total * 0.05) : 0;
 
   const add = book => {
     setError('');
