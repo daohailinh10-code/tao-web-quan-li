@@ -315,7 +315,7 @@ export async function command(db, u, action, b = {}) {
     const discount = redeemPoints;
     if (discount > grossTotal) fail("Giá trị quy đổi điểm không được vượt quá hóa đơn.");
     const payable = grossTotal - discount;
-    const earned = buyer ? Math.floor(payable * 0.05) : 0;
+    const earned = buyer ? Math.floor(grossTotal * 0.05) : 0;
     const order = await one(db,"INSERT INTO orders(user_id,request_key,request_hash,status,recipient,phone,address,lines,total,paid,completed_at,history,payment_method) VALUES($1,$2,$3,'completed',$4,$5,'Tại cửa hàng',$6,$7,TRUE,NOW(),'[]',$8) RETURNING id",[customerId,`pos-${Date.now()}-${Math.random()}`,digest(json({lines,redeemPoints,paymentMethod})),buyer?.name || 'Khách lẻ',buyer?.phone || '',json(lines),payable,paymentMethod]);
     for (const line of lines) {
       let remaining = line.quantity;
