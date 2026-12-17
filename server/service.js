@@ -302,19 +302,21 @@ export async function command(db, u, action, b = {}) {
       const p = await product(db,input.product_id,true);
       const quantity = integer(input.quantity,"Số lượng");
       if (lines.some(line => line.product_id === p.id)) fail("Sách trong giỏ bị trùng.");
-      const balance = await balances(db,p.id);
-      if (balance.actual - balance.reserved < quantity) fail(`${p.name}: không đủ tồn kho.`,409);
       lines.push({product_id:p.id,sku:p.sku,name:p.name,price:Number(p.price),quantity});
       total += Number(p.price)*quantity;
     }
     const grossTotal = total;
     const redeemPoints = integer(b.redeem_points || 0, "Điểm sử dụng", 0, 1000000);
-    const requestHash = digest(json({ lines, redeemPoints, paymentMethod, buyer_name: buyer?.name || null, buyer_phone: buyer?.phone || null }));
+    const requestHash = digest(json({ lines: lines.map(line => ({ product_id: line.product_id, quantity: line.quantity })), redeemPoints, paymentMethod, buyer_name: buyer?.name || null, buyer_phone: buyer?.phone || null }));
     const existingSale = await one(db, "SELECT o.id,o.total,o.request_hash,a.after_data FROM orders o LEFT JOIN audit a ON a.action='pos.sale' AND a.entity=('order:' || o.id::text) WHERE o.request_key=$1 ORDER BY a.id DESC LIMIT 1", [requestKey]);
     if (existingSale) {
       if (existingSale.request_hash !== requestHash) fail("Mã yêu cầu đã được dùng cho nội dung thanh toán khác.", 409);
       const previous = existingSale.after_data || {};
       return { id: existingSale.id, total: Number(existingSale.total), subtotal: Number(previous.gross_total || existingSale.total), discount: Number(previous.discount || 0), redeemed: Number(previous.redeemed || 0), earned: Number(previous.earned || 0), points_balance: Number(previous.points_balance || 0), message: "Giao dịch đã được ghi nhận trước đó." };
+    }
+    for (const line of lines) {
+      const balance = await balances(db, line.product_id);
+      if (balance.actual - balance.reserved < line.quantity) fail(`${line.name}: không đủ tồn kho.`, 409);
     }
     if (buyer) await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,0) ON CONFLICT(customer_id) DO NOTHING",[buyer.id]);
     const pointRow = buyer ? await one(db,"SELECT points FROM customer_points WHERE customer_id=$1 FOR UPDATE",[buyer.id]) : null;
