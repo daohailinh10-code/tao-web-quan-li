@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -255,6 +255,8 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
       body: JSON.stringify({ old_password: password, new_password: changedPassword })
     });
     assert.equal(change.status, 200);
+    const obsoleteProductColumns = (await db.query("SELECT column_name FROM information_schema.columns WHERE table_name='products' AND column_name IN ('datasheet','pinout')")).rows;
+    assert.equal(obsoleteProductColumns.length, 0);
     const seededCatalogCount = (await db.query("SELECT COUNT(*)::int AS count FROM products WHERE active=TRUE AND sku LIKE 'S___'")).rows[0].count;
     assert.equal(seededCatalogCount, 50);
     const extraSampleBook = (await db.query("SELECT active FROM products WHERE sku='S051'")).rows[0];
@@ -293,6 +295,24 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
         server.close(error => error ? reject(error) : resolve());
       });
     }
+    await db.close();
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test('mật khẩu owner tự sinh đủ mạnh và được giữ nguyên qua lần khởi động tiếp theo', { timeout: 60_000 }, async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'pinkbook-owner-credential-'));
+  const db = await openDb({ dir: join(dataDir, 'db') });
+  try {
+    await initialize(db, { credentialDir: dataDir, demo: false });
+    const firstFile = await readFile(join(dataDir, 'first-login.txt'), 'utf8');
+    const firstPassword = firstFile.match(/Mat khau: (.+)/)?.[1];
+    assert.ok(firstPassword && firstPassword.length >= 10);
+    assert.notEqual(firstPassword, '123456');
+    await initialize(db, { credentialDir: dataDir, demo: false });
+    const secondFile = await readFile(join(dataDir, 'first-login.txt'), 'utf8');
+    assert.equal(secondFile.match(/Mat khau: (.+)/)?.[1], firstPassword);
+  } finally {
     await db.close();
     await rm(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
