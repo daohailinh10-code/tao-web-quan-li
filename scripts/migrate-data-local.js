@@ -40,8 +40,8 @@ if (!(await exists(join(sourceDb, "PG_VERSION"))) ||
   throw new Error("Database nguồn không đầy đủ (cần PG_VERSION, base và global).");
 }
 if (await exists(envFile)) throw new Error("Đã có .env; script không ghi đè cấu hình hiện tại.");
-if (await exists(targetRoot) && (await readdir(targetRoot)).length) {
-  throw new Error("Thư mục đích đã có dữ liệu; hãy chọn PINKBOOK_DATA_TARGET khác.");
+if (await exists(targetRoot)) {
+  throw new Error("Thư mục đích đã tồn tại; hãy chọn PINKBOOK_DATA_TARGET mới, chưa được tạo.");
 }
 
 await mkdir(dirname(targetRoot), { recursive: true });
