@@ -78,7 +78,8 @@ export async function initialize(
 
   // Mặc định tài khoản chủ cửa hàng dùng số điện thoại chuẩn
   const ownerPhone = "0901234567";
-  const pass = password || process.env.OWNER_PASSWORD || randomBytes(24).toString("base64url");
+  const configuredPassword = password || process.env.OWNER_PASSWORD;
+  const pass = configuredPassword || randomBytes(24).toString("base64url");
   const writeCredentials = async () => {
     if (!credentialDir) return;
     await mkdir(credentialDir, { recursive: true });
@@ -95,13 +96,20 @@ export async function initialize(
     await ensureBookCatalog(db);
     await ensureDemoEmployee(db);
     console.log(`Tài khoản quản lý: ${ownerPhone}`);
-    if (await verifyPassword(pass, existingOwner.password)) {
-      await writeCredentials();
-    } else {
-      if (credentialDir) {
-        await mkdir(credentialDir, { recursive: true });
-        await writeFile(`${credentialDir}/first-login.txt`, `TAI KHOAN CHU CUA HANG\nSo dien thoai: ${ownerPhone}\nMat khau da duoc doi trong web. Hay dung mat khau moi da dat.\n`, { mode: 0o600 });
+    let savedPassword = configuredPassword;
+    if (!savedPassword && credentialDir) {
+      try {
+        const savedFile = await readFile(credentialDir + "/first-login.txt", "utf8");
+        savedPassword = savedFile.match(/Mat khau: (.+)/)?.[1] || null;
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
       }
+    }
+    if (savedPassword && await verifyPassword(savedPassword, existingOwner.password)) {
+      if (configuredPassword) await writeCredentials();
+    } else if (configuredPassword && credentialDir) {
+      await mkdir(credentialDir, { recursive: true });
+      await writeFile(credentialDir + "/first-login.txt", "TAI KHOAN CHU CUA HANG\\nSo dien thoai: " + ownerPhone + "\\nMat khau da duoc doi trong web. Hay dung mat khau moi da dat.\\n", { mode: 0o600 });
       console.log("Mật khẩu quản lý đã được đổi trong web; dùng mật khẩu mới đã đặt.");
     }
     return null;
@@ -124,7 +132,7 @@ export async function initialize(
     // 1. Tạo tài khoản chủ cửa hàng (Owner) với Số điện thoại
     await tx.query(
       "INSERT INTO users(phone,email,name,password,role) VALUES($1,$2,$3,$4,'owner')",
-      [ownerPhone, "owner@nhom31.local", "Chủ cửa hàng", await hashPassword(pass)],
+      [ownerPhone, "owner@pinkbook.local", "Chủ cửa hàng", await hashPassword(pass)],
     );
 
     // 2. Cài đặt thông tin cửa hàng sách
@@ -172,7 +180,7 @@ export async function initialize(
   await ensureBookCatalog(db);
   await ensureDemoEmployee(db);
 
-  // 8. Lưu và in thông tin đăng nhập để dễ sao chép khi chạy lần đầu.
+  // 8. Lưu thông tin đăng nhập để sử dụng khi chạy lần đầu.
   await writeCredentials();
   console.log(`Tài khoản quản lý: ${ownerPhone}`);
   if (credentialDir) console.log(`Thông tin đăng nhập lưu tại: ${credentialDir}/first-login.txt`);
