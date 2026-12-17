@@ -17,23 +17,6 @@ export async function exportData(db) {
   });
 }
 
-const xml = value => String(value ?? "")
-  // XML 1.0 không cho phép một số ký tự điều khiển; loại bỏ để tránh hỏng toàn bộ workbook.
-  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
-  .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-
-const cell = value => {
-  if (value === null || value === undefined) return "<Cell><Data ss:Type=\"String\"></Data></Cell>";
-  if (typeof value === "number" && Number.isFinite(value))
-    return `<Cell><Data ss:Type="Number">${value}</Data></Cell>`;
-  if (typeof value === "boolean")
-    return `<Cell><Data ss:Type="String">${value ? "Có" : "Không"}</Data></Cell>`;
-  const text = typeof value === "object" ? JSON.stringify(value) : String(value);
-  return `<Cell><Data ss:Type="String">${xml(text)}</Data></Cell>`;
-};
-
-// SpreadsheetML 2003: Excel mở trực tiếp được, mỗi bảng là một worksheet.
 export async function exportExcel(db) {
   const backup = await exportData(db);
   const attendance = await db.transaction(async tx => {
