@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS orders (
     UNIQUE(user_id, request_key)
 );
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'unknown';
+CREATE UNIQUE INDEX IF NOT EXISTS one_pos_order_per_request_key ON orders(request_key) WHERE request_key LIKE 'pos-%';
 
 -- 6. PHIẾU KHO (VOUCHERS) & LỊCH SỬ BIẾN ĐỘNG (MOVEMENTS)
 CREATE TABLE IF NOT EXISTS vouchers (
