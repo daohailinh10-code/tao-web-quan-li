@@ -38,9 +38,9 @@ async function ensureBookCatalog(db) {
     for (const book of BOOK_CATALOG) {
       const product = await one(
         tx,
-        `INSERT INTO products(sku,name,category_id,price,description,image,datasheet,specs,unit)
-         VALUES($1,$2,$3,$4,'',$5,$6,$7,'cuốn')
-         ON CONFLICT(sku) DO UPDATE SET name=$2,category_id=$3,price=$4,image=CASE WHEN products.image='' THEN $5 ELSE products.image END,datasheet=$6,specs=$7,active=TRUE
+        `INSERT INTO products(sku,name,category_id,price,description,image,specs,unit)
+         VALUES($1,$2,$3,$4,'',$5,$6,'cuốn')
+         ON CONFLICT(sku) DO UPDATE SET name=$2,category_id=$3,price=$4,image=CASE WHEN products.image='' THEN $5 ELSE products.image END,specs=$6,active=TRUE
          RETURNING id`,
         [
           book.sku,
@@ -48,7 +48,6 @@ async function ensureBookCatalog(db) {
           categoryIds.get(book.category),
           book.price,
           book.image || VERIFIED_COVERS[book.sku] || "",
-          book.datasheet,
           JSON.stringify({ author: book.author }),
         ],
       );
@@ -170,88 +169,6 @@ export async function initialize(
       "INSERT INTO suppliers(name,phone,address) VALUES('Nhà Xuất Bản Trẻ','02839316289','TP. Hồ Chí Minh')",
     );
 
-    if (demo && false) {
-      // 6. Dữ liệu mẫu các tựa sách
-      const data = [
-        [
-          "BK001",
-          "Nhà Giả Kim",
-          1,
-          79000,
-          "Cuốn tiểu thuyết nổi tiếng của Paulo Coelho về hành trình theo đuổi vận mệnh.",
-          { "Tác giả": "Paulo Coelho", "Nhà xuất bản": "NXB Hội Nhà Văn" },
-          "https://nxbhoidanvan.vn",
-        ],
-        [
-          "BK002",
-          "Đắc Nhân Tâm",
-          2,
-          86000,
-          "Nghệ thuật thu phục lòng người và thay đổi cuộc sống của Dale Carnegie.",
-          { "Tác giả": "Dale Carnegie", "Số trang": "320" },
-          "",
-        ],
-        [
-          "BK003",
-          "Clean Code - Mã Sạch",
-          3,
-          185000,
-          "Cẩm nang lập trình hướng dẫn viết code gọn gàng, dễ bảo trì.",
-          { "Chuyên ngành": "Công nghệ thông tin", "Năm xuất bản": "2021" },
-          "",
-        ],
-        [
-          "BK004",
-          "Dế Mèn Phiêu Lưu Ký",
-          4,
-          45000,
-          "Tác phẩm văn học thiếu nhi kinh điển gắn liền với tuổi thơ.",
-          { "Độ tuổi": "6-15", "Loại bìa": "Bìa mềm" },
-          "",
-        ],
-      ];
-
-      for (const [sku, name, cat, price, description, specs, datasheet] of data) {
-        await tx.query(
-          "INSERT INTO products(sku,name,category_id,price,description,specs,datasheet,unit) VALUES($1,$2,$3,$4,$5,$6,$7,'cuốn')",
-          [
-            sku,
-            name,
-            cat,
-            price,
-            description,
-            JSON.stringify(specs),
-            datasheet,
-          ],
-        );
-      }
-
-      // 7. Nhập kho ban đầu cho sách
-      const lines = data.map((_, i) => ({
-        product_id: i + 1,
-        location_id: i < 2 ? 1 : 2,
-        quantity: 50,
-        cost: 0,
-      }));
-
-      const v = await one(
-        tx,
-        "INSERT INTO vouchers(type,status,supplier_id,reason,lines,created_by,confirmed_at) VALUES('in','confirmed',1,'Tồn kho đầu kỳ hệ thống quản lý sách PinkBook',$1,1,NOW()) RETURNING id",
-        [JSON.stringify(lines)],
-      );
-
-      for (const l of lines) {
-        await tx.query("INSERT INTO stock VALUES($1,$2,$3)", [
-          l.product_id,
-          l.location_id,
-          l.quantity,
-        ]);
-        await tx.query(
-          "INSERT INTO movements(voucher_id,product_id,location_id,delta,balance,actor) VALUES($1,$2,$3,$4,$4,1)",
-          [v.id, l.product_id, l.location_id, l.quantity],
-        );
-      }
-    }
   });
 
   await ensureBookCatalog(db);
