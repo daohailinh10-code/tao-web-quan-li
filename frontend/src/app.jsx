@@ -25,7 +25,7 @@ const sections = [
 const request = async (path, options = {}) => {
   const response = await fetch(path, {
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'x-app-request': 'nhom31' },
+    headers: { 'Content-Type': 'application/json' },
     ...options
   });
   const data = await response.json().catch(() => ({}));
