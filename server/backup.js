@@ -133,7 +133,7 @@ export async function importData(db, payload) {
       )).map(column => column.column_name);
 
       for (const record of records) {
-        const columns = Object.keys(record);
+        const columns = Object.keys(record).filter(column => !(table === "products" && ["datasheet", "pinout"].includes(column)));
         if (!columns.length || columns.some(column => !allowed.includes(column)))
           throw Error("Cột không hợp lệ trong bảng " + table);
         const values = columns.map(column => {
