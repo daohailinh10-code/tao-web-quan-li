@@ -25,7 +25,7 @@ const sections = [
 const request = async (path, options = {}) => {
   const response = await fetch(path, {
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'x-app-request': 'nhom31' },
+    headers: { 'Content-Type': 'application/json' },
     ...options
   });
   const data = await response.json().catch(() => ({}));
@@ -196,12 +196,13 @@ Chọn Hủy để bỏ đơn đang làm.');
     }
     setActiveTab(section.id);
     setMenuOpen(false);
-    if (section.id === 'thongke') refreshPeople().catch(error => setAuthError(error.message));
+    if (section.id === 'thongke') refreshPeople().catch(error => setWorkspaceError(error.message));
   };
   const [currentUser, setCurrentUser] = useState(null);
   const posDraftKey = `pinkbook:pos-draft:${currentUser?.id || 'guest'}`;
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
+  const [workspaceError, setWorkspaceError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [customers, setCustomers] = useState([]);
@@ -245,6 +246,9 @@ Chọn Hủy để bỏ đơn đang làm.');
           setInvoices([]);
           setEmployees([]);
           setAuthError('Tài khoản đã bị khóa hoặc phiên đăng nhập hết hạn. Vui lòng liên hệ quản lý.');
+        }
+        else if (data.user.version !== currentUser.version) {
+          setCurrentUser(data.user);
         }
       } catch {
         // Không đăng xuất khi mạng tạm thời gián đoạn.
@@ -321,7 +325,7 @@ Chọn Hủy để bỏ đơn đang làm.');
       setEmployees([]);
       setAccounts([]);
     } catch (error) {
-      setAuthError(error.message);
+      setWorkspaceError(error.message);
     } finally {
       setSigningOut(false);
     }
@@ -330,7 +334,8 @@ Chọn Hủy để bỏ đơn đang làm.');
   if (loading) return <div className="app-loading"><BookOpen size={32} /> Đang mở PinkBook…</div>;
   if (!currentUser) return <Login initialError={authError} onLogin={async user => { setCurrentUser(user); setAuthError(''); try { await refreshPeople(); } catch (error) { setAuthError(error.message); } }} />;
 
-  const visibleSections = (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || (currentUser.role === 'employee' && !currentUser.demo)).filter(section => section.id !== 'sokeo' || (!currentUser.demo && (currentUser.role === 'owner' || currentUser.role === 'employee')));
+  const sectionPermission = { sach: 'products', banhang: 'orders', nhaphang: 'receiving', sokeo: 'inventory', khachhang: 'customers', thongke: 'orders' };
+  const visibleSections = (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || (currentUser.role === 'employee' && !currentUser.demo)).filter(section => section.id !== 'sokeo' || (!currentUser.demo && (currentUser.role === 'owner' || currentUser.role === 'employee'))).filter(section => currentUser.role !== 'employee' || !sectionPermission[section.id] || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(sectionPermission[section.id])));
   const active = visibleSections.find(section => section.id === activeTab) || visibleSections[0];
   if (!active) return <div className="app-loading">Tài khoản chưa được cấp quyền. Vui lòng liên hệ quản lý. <button onClick={logout}>Đăng xuất</button></div>;
   const initials = currentUser.name?.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase() || 'PB';
@@ -363,7 +368,7 @@ Chọn Hủy để bỏ đơn đang làm.');
         </header>
         <main className="main-content">
           <div className="page-heading"><div><span className="eyebrow">PINKBOOK / QUẢN LÝ</span><h1>{active.label}</h1><p>{active.description}</p></div><div className="heading-actions">{currentUser.role === 'owner' && <a className="primary backup-download" href="/api/backup/excel"><FileSpreadsheet size={17} /> Sao lưu Excel</a>}<div className="heading-icon"><ActiveIcon size={26} strokeWidth={1.8} /></div></div></div>
-          {authError && <div className="form-error workspace-error" role="alert">{authError}</div>}
+          {workspaceError && <div className="form-error workspace-error" role="alert">{workspaceError}</div>}
           {currentUser.demo && <div className="demo-banner">Bạn đang xem bản dùng thử nhân viên. Thao tác lưu dữ liệu và thanh toán được khóa; hãy đăng ký tài khoản để sử dụng thật.</div>}
           {active.id === 'trangchu' && <HomeWorkspace books={books} invoices={invoices} customers={customers} employees={employees} stock={stock} locations={locations} onNavigate={id => setActiveTab(id)} />}
           {active.id === 'sach' && <BookWorkspace user={currentUser} />}

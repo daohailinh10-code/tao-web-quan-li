@@ -4,6 +4,7 @@ import { api, moneyText } from './store_api.js';
 export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-draft:guest' }) {
   const [data, setData] = useState({ products: [], pos_customers: [], orders: [] });
   const [initialDraft] = useState(() => { try { return JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch { return null; } });
+  const [requestKey, setRequestKey] = useState(() => initialDraft?.requestKey || `pos-${crypto.randomUUID()}`);
   const [cart, setCart] = useState(() => initialDraft?.cart || []);
   const [query, setQuery] = useState('');
   const [buyerMode, setBuyerMode] = useState(() => initialDraft?.buyerMode || 'guest');
@@ -21,7 +22,7 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
   useEffect(() => {
     const hasDraft = cart.length > 0 || buyerName.trim() || buyerPhone.trim() || Number(redeemPoints) > 0;
     if (!hasDraft) { localStorage.removeItem(draftKey); return; }
-    localStorage.setItem(draftKey, JSON.stringify({ version: 1, cart, buyerMode, buyerName, buyerPhone, redeemPoints, paymentMethod, savedAt: Date.now() }));
+    localStorage.setItem(draftKey, JSON.stringify({ version: 1, cart, buyerMode, buyerName, buyerPhone, redeemPoints, paymentMethod, requestKey, savedAt: Date.now() }));
   }, [draftKey, cart, buyerMode, buyerName, buyerPhone, redeemPoints, paymentMethod]);
 
   const books = data.products || [];
@@ -65,7 +66,8 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
       const result = await api('/api/action/pos.sale', {
         ...(buyerMode === 'member' ? { buyer_name: name, buyer_phone: phone, redeem_points: Number(redeemPoints || 0) } : {}),
         lines: cart.map(item => ({ product_id: item.id, quantity: item.quantity })),
-        payment_method: paymentMethod
+        payment_method: paymentMethod,
+        request_key: requestKey
       });
       setCart([]);
       setBuyerMode('guest');
@@ -73,6 +75,7 @@ export default function SalesWorkspace({ demo = false, draftKey = 'pinkbook:pos-
       setBuyerPhone('');
       setRedeemPoints(0);
       setPaymentMethod('cash');
+      setRequestKey(`pos-${crypto.randomUUID()}`);
       localStorage.removeItem(draftKey);
       setNotice(`Hóa đơn #${result.id} đã thanh toán ${moneyText(result.total)}.${buyerMode === 'member' ? ` Đã dùng ${result.redeemed} điểm, nhận ${result.earned} điểm mới.` : ''}`);
       await load();

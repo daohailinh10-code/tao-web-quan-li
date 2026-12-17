@@ -1,7 +1,7 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { one } from "./db.js";
 import { hashPassword, verifyPassword } from "./security.js";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 import { BOOK_CATALOG } from "./book_catalog.js";
 import { VERIFIED_COVERS } from "./verified_covers.js";
 
@@ -38,9 +38,9 @@ async function ensureBookCatalog(db) {
     for (const book of BOOK_CATALOG) {
       const product = await one(
         tx,
-        `INSERT INTO products(sku,name,category_id,price,description,image,datasheet,specs,unit)
-         VALUES($1,$2,$3,$4,'',$5,$6,$7,'cuốn')
-         ON CONFLICT(sku) DO UPDATE SET name=$2,category_id=$3,price=$4,image=CASE WHEN products.image='' THEN $5 ELSE products.image END,datasheet=$6,specs=$7,active=TRUE
+        `INSERT INTO products(sku,name,category_id,price,description,image,specs,unit)
+         VALUES($1,$2,$3,$4,'',$5,$6,'cuốn')
+         ON CONFLICT(sku) DO UPDATE SET name=$2,category_id=$3,price=$4,image=CASE WHEN products.image='' THEN $5 ELSE products.image END,specs=$6,active=TRUE
          RETURNING id`,
         [
           book.sku,
@@ -48,7 +48,6 @@ async function ensureBookCatalog(db) {
           categoryIds.get(book.category),
           book.price,
           book.image || VERIFIED_COVERS[book.sku] || "",
-          book.datasheet,
           JSON.stringify({ author: book.author }),
         ],
       );
@@ -79,7 +78,8 @@ export async function initialize(
 
   // Mặc định tài khoản chủ cửa hàng dùng số điện thoại chuẩn
   const ownerPhone = "0901234567";
-  const pass = password || process.env.OWNER_PASSWORD || "123456";
+  const configuredPassword = password || process.env.OWNER_PASSWORD;
+  const pass = configuredPassword || randomBytes(24).toString("base64url");
   const writeCredentials = async () => {
     if (!credentialDir) return;
     await mkdir(credentialDir, { recursive: true });
@@ -96,14 +96,26 @@ export async function initialize(
     await ensureBookCatalog(db);
     await ensureDemoEmployee(db);
     console.log(`Tài khoản quản lý: ${ownerPhone}`);
-    if (await verifyPassword(pass, existingOwner.password)) {
-      await writeCredentials();
-      console.log(`Mật khẩu quản lý: ${pass}`);
-    } else {
-      if (credentialDir) {
-        await mkdir(credentialDir, { recursive: true });
-        await writeFile(`${credentialDir}/first-login.txt`, `TAI KHOAN CHU CUA HANG\nSo dien thoai: ${ownerPhone}\nMat khau da duoc doi trong web. Hay dung mat khau moi da dat.\n`, { mode: 0o600 });
+    let savedPassword = configuredPassword;
+    if (!savedPassword && credentialDir) {
+      try {
+        const savedFile = await readFile(credentialDir + "/first-login.txt", "utf8");
+        savedPassword = savedFile.match(/Mat khau: (.+)/)?.[1] || null;
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
       }
+    }
+    if (savedPassword && await verifyPassword(savedPassword, existingOwner.password)) {
+      if (configuredPassword) await writeCredentials();
+    } else if (!configuredPassword && credentialDir) {
+      const passwordChanged = await one(db, "SELECT id FROM audit WHERE actor=$1 AND action='password.change' LIMIT 1", [existingOwner.id]);
+      if (passwordChanged) {
+        await mkdir(credentialDir, { recursive: true });
+        await writeFile(credentialDir + "/first-login.txt", "TAI KHOAN CHU CUA HANG\nSo dien thoai: " + ownerPhone + "\nMat khau da duoc doi trong web. Hay dung mat khau moi da dat.\n", { mode: 0o600 });
+      }
+    } else if (configuredPassword && credentialDir) {
+      await mkdir(credentialDir, { recursive: true });
+      await writeFile(credentialDir + "/first-login.txt", "TAI KHOAN CHU CUA HANG\nSo dien thoai: " + ownerPhone + "\nMat khau da duoc doi trong web. Hay dung mat khau moi da dat.\n", { mode: 0o600 });
       console.log("Mật khẩu quản lý đã được đổi trong web; dùng mật khẩu mới đã đặt.");
     }
     return null;
@@ -113,13 +125,12 @@ export async function initialize(
   if (await one(db, "SELECT id FROM users LIMIT 1")) {
     await db.query(
       "INSERT INTO users(phone,email,name,password,role) VALUES($1,$2,$3,$4,'owner')",
-      [ownerPhone, "owner@nhom31.local", "Chủ cửa hàng", await hashPassword(pass)],
+      [ownerPhone, "owner@pinkbook.local", "Chủ cửa hàng", await hashPassword(pass)],
     );
     await ensureBookCatalog(db);
     await ensureDemoEmployee(db);
     await writeCredentials();
     console.log(`Tài khoản quản lý: ${ownerPhone}`);
-    console.log(`Mật khẩu quản lý: ${pass}`);
     return pass;
   }
 
@@ -127,7 +138,7 @@ export async function initialize(
     // 1. Tạo tài khoản chủ cửa hàng (Owner) với Số điện thoại
     await tx.query(
       "INSERT INTO users(phone,email,name,password,role) VALUES($1,$2,$3,$4,'owner')",
-      [ownerPhone, "owner@nhom31.local", "Chủ cửa hàng", await hashPassword(pass)],
+      [ownerPhone, "owner@pinkbook.local", "Chủ cửa hàng", await hashPassword(pass)],
     );
 
     // 2. Cài đặt thông tin cửa hàng sách
@@ -170,97 +181,14 @@ export async function initialize(
       "INSERT INTO suppliers(name,phone,address) VALUES('Nhà Xuất Bản Trẻ','02839316289','TP. Hồ Chí Minh')",
     );
 
-    if (demo && false) {
-      // 6. Dữ liệu mẫu các tựa sách
-      const data = [
-        [
-          "BK001",
-          "Nhà Giả Kim",
-          1,
-          79000,
-          "Cuốn tiểu thuyết nổi tiếng của Paulo Coelho về hành trình theo đuổi vận mệnh.",
-          { "Tác giả": "Paulo Coelho", "Nhà xuất bản": "NXB Hội Nhà Văn" },
-          "https://nxbhoidanvan.vn",
-        ],
-        [
-          "BK002",
-          "Đắc Nhân Tâm",
-          2,
-          86000,
-          "Nghệ thuật thu phục lòng người và thay đổi cuộc sống của Dale Carnegie.",
-          { "Tác giả": "Dale Carnegie", "Số trang": "320" },
-          "",
-        ],
-        [
-          "BK003",
-          "Clean Code - Mã Sạch",
-          3,
-          185000,
-          "Cẩm nang lập trình hướng dẫn viết code gọn gàng, dễ bảo trì.",
-          { "Chuyên ngành": "Công nghệ thông tin", "Năm xuất bản": "2021" },
-          "",
-        ],
-        [
-          "BK004",
-          "Dế Mèn Phiêu Lưu Ký",
-          4,
-          45000,
-          "Tác phẩm văn học thiếu nhi kinh điển gắn liền với tuổi thơ.",
-          { "Độ tuổi": "6-15", "Loại bìa": "Bìa mềm" },
-          "",
-        ],
-      ];
-
-      for (const [sku, name, cat, price, description, specs, datasheet] of data) {
-        await tx.query(
-          "INSERT INTO products(sku,name,category_id,price,description,specs,datasheet,unit) VALUES($1,$2,$3,$4,$5,$6,$7,'cuốn')",
-          [
-            sku,
-            name,
-            cat,
-            price,
-            description,
-            JSON.stringify(specs),
-            datasheet,
-          ],
-        );
-      }
-
-      // 7. Nhập kho ban đầu cho sách
-      const lines = data.map((_, i) => ({
-        product_id: i + 1,
-        location_id: i < 2 ? 1 : 2,
-        quantity: 50,
-        cost: 0,
-      }));
-
-      const v = await one(
-        tx,
-        "INSERT INTO vouchers(type,status,supplier_id,reason,lines,created_by,confirmed_at) VALUES('in','confirmed',1,'Tồn kho đầu kỳ hệ thống quản lý sách PinkBook',$1,1,NOW()) RETURNING id",
-        [JSON.stringify(lines)],
-      );
-
-      for (const l of lines) {
-        await tx.query("INSERT INTO stock VALUES($1,$2,$3)", [
-          l.product_id,
-          l.location_id,
-          l.quantity,
-        ]);
-        await tx.query(
-          "INSERT INTO movements(voucher_id,product_id,location_id,delta,balance,actor) VALUES($1,$2,$3,$4,$4,1)",
-          [v.id, l.product_id, l.location_id, l.quantity],
-        );
-      }
-    }
   });
 
   await ensureBookCatalog(db);
   await ensureDemoEmployee(db);
 
-  // 8. Lưu và in thông tin đăng nhập để dễ sao chép khi chạy lần đầu.
+  // 8. Lưu thông tin đăng nhập để sử dụng khi chạy lần đầu.
   await writeCredentials();
   console.log(`Tài khoản quản lý: ${ownerPhone}`);
-  console.log(`Mật khẩu quản lý: ${pass}`);
   if (credentialDir) console.log(`Thông tin đăng nhập lưu tại: ${credentialDir}/first-login.txt`);
 
   return pass;

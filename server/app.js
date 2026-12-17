@@ -31,8 +31,10 @@ export function createApp(db) {
     });
     if (req.path.startsWith("/api") && !["GET", "HEAD"].includes(req.method)) {
       const origin = req.headers.origin;
+      const forwardedHost = req.headers["x-forwarded-host"] || req.headers.host;
+      const forwardedProto = req.headers["x-forwarded-proto"] || req.protocol;
       const trusted = [
-        `http://${req.headers.host}`,
+        `${String(forwardedProto).split(",")[0].trim()}://${String(forwardedHost).split(",")[0].trim()}`,
         process.env.APP_ORIGIN,
         "http://localhost:5173",
         "http://127.0.0.1:5173",
@@ -40,9 +42,12 @@ export function createApp(db) {
       if (origin && !trusted.includes(origin))
         return res.status(403).json({ error: "Nguồn yêu cầu không được phép." });
 
-      // Kiểm tra mã xác nhận yêu cầu (nếu cần thiết cho bảo mật nhóm)
-      if (req.headers["x-app-request"] !== "nhom31")
-        return res.status(403).json({ error: "Thiếu mã xác nhận yêu cầu." });
+      // Chỉ nhận JSON cho request thay đổi dữ liệu; cookie SameSite=Strict,
+      // kiểm tra Origin và Fetch Metadata thay cho một header bí mật hardcode.
+      if (!req.is("application/json"))
+        return res.status(415).json({ error: "Yêu cầu phải sử dụng application/json." });
+      if (req.headers["sec-fetch-site"] === "cross-site")
+        return res.status(403).json({ error: "Nguồn yêu cầu không được phép." });
     }
     next();
   });
@@ -131,14 +136,9 @@ export function createApp(db) {
     const result = await db.transaction(async (tx) => {
       const u = await one(tx, "SELECT * FROM users WHERE phone=$1", [phone]);
 
-      // Nếu số điện thoại chưa đăng ký
-      if (!u) {
-        fail("Tài khoản không tồn tại", 401);
-      }
-
-      // Nếu mật khẩu không đúng hoặc tài khoản bị khóa
-      if (!(await verifyPassword(p, u.password))) {
-        fail("Mật khẩu không đúng", 401);
+      // Dùng cùng một thông báo để tránh dò số điện thoại có đăng ký hay không.
+      if (!u || !(await verifyPassword(p, u.password))) {
+        fail("Số điện thoại hoặc mật khẩu không đúng.", 401);
       }
       if (!u.active) fail("Tài khoản đang chờ quản lý duyệt hoặc đã bị khóa.", 403);
 

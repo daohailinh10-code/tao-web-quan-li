@@ -51,8 +51,7 @@ export function requireUser(u) {
 export function permit(u, p) {
   requireUser(u);
   if (u.role === "owner") return;
-  if (u.role === "employee" && ["products", "orders", "customers", "receiving", "inventory"].includes(p)) return;
-  if (u.role !== "employee" || !u.permissions.includes(p))
+  if (u.role !== "employee" || !Array.isArray(u.permissions) || !u.permissions.includes(p))
     fail("Bạn không có quyền thực hiện thao tác này.", 403);
 }
 

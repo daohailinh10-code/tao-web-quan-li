@@ -64,11 +64,11 @@ CREATE TABLE IF NOT EXISTS products (
     unit TEXT NOT NULL DEFAULT 'cuốn',
     description TEXT NOT NULL DEFAULT '',
     image TEXT NOT NULL DEFAULT '',
-    datasheet TEXT NOT NULL DEFAULT '',
-    pinout TEXT NOT NULL DEFAULT '',
     specs JSONB NOT NULL DEFAULT '{}',
     active BOOLEAN NOT NULL DEFAULT TRUE
 );
+ALTER TABLE products DROP COLUMN IF EXISTS datasheet;
+ALTER TABLE products DROP COLUMN IF EXISTS pinout;
 
 CREATE TABLE IF NOT EXISTS stock (
     product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS orders (
     UNIQUE(user_id, request_key)
 );
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'unknown';
+CREATE UNIQUE INDEX IF NOT EXISTS one_pos_order_per_request_key ON orders(request_key) WHERE request_key LIKE 'pos-%';
 
 -- 6. PHIẾU KHO (VOUCHERS) & LỊCH SỬ BIẾN ĐỘNG (MOVEMENTS)
 CREATE TABLE IF NOT EXISTS vouchers (

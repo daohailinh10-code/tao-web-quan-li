@@ -13,27 +13,10 @@ export async function exportData(db) {
   return db.transaction(async (tx) => {
     const tables = {};
     for (const table of TABLES) tables[table] = await rows(tx, `SELECT * FROM "${table}" ORDER BY 1`);
-    return { format: "nhom31-backup-v1", created_at: new Date().toISOString(), tables };
+    return { format: "pinkbook-backup-v2", created_at: new Date().toISOString(), tables };
   });
 }
 
-const xml = value => String(value ?? "")
-  // XML 1.0 không cho phép một số ký tự điều khiển; loại bỏ để tránh hỏng toàn bộ workbook.
-  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
-  .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-
-const cell = value => {
-  if (value === null || value === undefined) return "<Cell><Data ss:Type=\"String\"></Data></Cell>";
-  if (typeof value === "number" && Number.isFinite(value))
-    return `<Cell><Data ss:Type="Number">${value}</Data></Cell>`;
-  if (typeof value === "boolean")
-    return `<Cell><Data ss:Type="String">${value ? "Có" : "Không"}</Data></Cell>`;
-  const text = typeof value === "object" ? JSON.stringify(value) : String(value);
-  return `<Cell><Data ss:Type="String">${xml(text)}</Data></Cell>`;
-};
-
-// SpreadsheetML 2003: Excel mở trực tiếp được, mỗi bảng là một worksheet.
 export async function exportExcel(db) {
   const backup = await exportData(db);
   const attendance = await db.transaction(async tx => {
@@ -150,7 +133,7 @@ export async function importData(db, payload) {
       )).map(column => column.column_name);
 
       for (const record of records) {
-        const columns = Object.keys(record);
+        const columns = Object.keys(record).filter(column => !(table === "products" && ["datasheet", "pinout"].includes(column)));
         if (!columns.length || columns.some(column => !allowed.includes(column)))
           throw Error("Cột không hợp lệ trong bảng " + table);
         const values = columns.map(column => {
