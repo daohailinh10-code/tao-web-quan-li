@@ -200,6 +200,9 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(redeemedReceipt.redeemed, 2000);
     assert.equal(redeemedReceipt.earned, 2400);
     assert.equal(redeemedReceipt.points_balance, 5400);
+    const repeatedRedeemedSale = await fetch(`${baseUrl}/api/action/pos.sale`, { method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie }, body: JSON.stringify({ request_key: 'pos-test-sale-redeem-001', buyer_name: customer.name, buyer_phone: customer.phone, redeem_points: 2000, payment_method: 'bank_transfer', lines: [{ product_id: book.id, quantity: 1 }] }) });
+    assert.equal(repeatedRedeemedSale.status, 200, 'A retry must return the saved receipt even when stock is now exhausted');
+    assert.equal((await repeatedRedeemedSale.json()).id, redeemedReceipt.id);
     const afterRedemption = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
     assert.equal(afterRedemption.customers.find(user => user.id === customer.id).points, 5400);
     const cancelSale = await fetch(`${baseUrl}/api/action/pos.cancel`, {
