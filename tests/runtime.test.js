@@ -98,8 +98,8 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.ok(visibleToOwner[0].check_in);
     const excelResponse = await fetch(`${baseUrl}/api/backup/excel`, { headers: { Cookie: cookie } });
     assert.equal(excelResponse.status, 200);
-    assert.match(excelResponse.headers.get('content-type') || '', /application\\/vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet/);
-    assert.match(excelResponse.headers.get('content-disposition') || '', /filename="pinkbook-backup-\\d{4}-\\d{2}-\\d{2}\\.xlsx"/);
+    assert.match(excelResponse.headers.get('content-type') || '', /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/);
+    assert.match(excelResponse.headers.get('content-disposition') || '', /filename="pinkbook-backup-\d{4}-\d{2}-\d{2}\.xlsx"/);
     const excel = Buffer.from(await excelResponse.arrayBuffer());
     assert.equal(excel.subarray(0, 4).toString('hex'), '504b0304', 'Tệp xuất phải là ZIP container của workbook XLSX');
 
