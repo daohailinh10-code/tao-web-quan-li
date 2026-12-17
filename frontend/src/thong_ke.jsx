@@ -121,6 +121,11 @@ export default function ThongKe({
   employees = []
 }) {
   const [subTab, setSubTab] = useState('banhang');
+  const [period, setPeriod] = useState('day');
+  const [anchorDate, setAnchorDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  });
 
   const validInvoices = useMemo(
     () => invoices.filter(invoice => !isCancelled(invoice)),
@@ -261,6 +266,67 @@ export default function ThongKe({
               icon={BarChart3}
             />
           </div>
+
+          <section className="bg-white p-5 rounded-2xl border border-[#f7d6de] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><h3 className="font-bold text-gray-700">Doanh thu theo thời gian</h3><p className="text-sm text-gray-500">Chỉ tính đơn đã thanh toán hoặc hoàn thành; không tính đơn hủy.</p></div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn chu kỳ thống kê">
+                {[['day','Theo ngày'],['week','Theo tuần'],['month','Theo tháng']].map(([key,label]) =>
+                  <button key={key} type="button" onClick={() => setPeriod(key)} className={`px-3 py-2 rounded-xl text-sm font-semibold ${period===key?'bg-[#ff5e83] text-white':'bg-[#fff0f3] text-[#d81b60]'}`}>{label}</button>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <label className="text-sm text-gray-600">Mốc thời gian
+                <input type="date" value={anchorDate} max={new Date().toLocaleDateString('en-CA')} onChange={event => setAnchorDate(event.target.value)} className="block mt-1 rounded-lg border border-[#f3cbd6] px-3 py-2 text-gray-700" />
+              </label>
+              <p className="text-xs text-gray-400">{period==='day'?'14 ngày kết thúc tại ngày đã chọn':period==='week'?'8 tuần kết thúc tại tuần đã chọn':'12 tháng kết thúc tại tháng đã chọn'}</p>
+            </div>
+            {(() => {
+              const anchor = new Date(`${anchorDate}T12:00:00`);
+              const pad = n => String(n).padStart(2,'0');
+              const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+              const monday = d => { const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); x.setHours(12,0,0,0); return x; };
+              let buckets=[];
+              if(period==='day') {
+                const first=new Date(anchor); first.setDate(first.getDate()-13);
+                for(let i=0;i<14;i++){const d=new Date(first);d.setDate(d.getDate()+i);buckets.push({key:keyOf(d),label:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`,revenue:0,count:0});}
+              } else if(period==='week') {
+                const first=monday(anchor); first.setDate(first.getDate()-49);
+                for(let i=0;i<8;i++){const d=new Date(first);d.setDate(d.getDate()+i*7);buckets.push({key:keyOf(d),label:`Tuần ${pad(d.getDate())}/${pad(d.getMonth()+1)}`,revenue:0,count:0});}
+              } else {
+                const first=new Date(anchor.getFullYear(),anchor.getMonth()-11,1,12);
+                for(let i=0;i<12;i++){const d=new Date(first.getFullYear(),first.getMonth()+i,1,12);buckets.push({key:`${d.getFullYear()}-${pad(d.getMonth()+1)}`,label:`${pad(d.getMonth()+1)}/${d.getFullYear()}`,revenue:0,count:0});}
+              }
+              const completed=validInvoices.filter(order=>order.paid===true || String(order.status||'').toLowerCase()==='completed');
+              completed.forEach(order=>{
+                const raw=order.completed_at||order.completedAt||order.created_at||order.createdAt||order.date;
+                if(!raw)return;
+                const date=new Date(raw);
+                if(Number.isNaN(date.getTime()))return;
+                const key=period==='month'? `${date.getFullYear()}-${pad(date.getMonth()+1)}` : period==='week'?keyOf(monday(date)):keyOf(date);
+                const bucket=buckets.find(item=>item.key===key);
+                if(bucket){bucket.revenue+=getInvoiceTotal(order);bucket.count+=1;}
+              });
+              const total=buckets.reduce((sum,item)=>sum+item.revenue,0);
+              const count=buckets.reduce((sum,item)=>sum+item.count,0);
+              const max=Math.max(1,...buckets.map(item=>item.revenue));
+              return <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-[#fff6f8] p-4"><p className="text-sm text-gray-500">Doanh thu trong kỳ hiển thị</p><strong className="block mt-1 text-xl text-[#d81b60]">{formatMoney(total)}</strong></div>
+                  <div className="rounded-xl bg-[#fff6f8] p-4"><p className="text-sm text-gray-500">Đơn hoàn thành trong kỳ</p><strong className="block mt-1 text-xl text-[#d81b60]">{count.toLocaleString('vi-VN')}</strong></div>
+                </div>
+                {count===0 ? <EmptyData message="Chưa có đơn hàng hoàn thành trong khoảng thời gian này." /> :
+                  <div className="overflow-x-auto"><div className="flex items-end gap-2 min-w-[620px] h-56 border-b border-l border-[#f3dce2] px-2 pt-3">
+                    {buckets.map(item=><div key={item.key} className="flex-1 h-full flex flex-col justify-end items-center gap-2 min-w-0">
+                      <span className="text-[10px] text-gray-500 whitespace-nowrap">{item.revenue?formatMoney(item.revenue):''}</span>
+                      <div title={`${item.label}: ${formatMoney(item.revenue)} · ${item.count} đơn`} className="w-full max-w-12 rounded-t-md bg-[#ff8eaa] hover:bg-[#e85b82] transition-colors" style={{height:`${item.revenue?Math.max(4,item.revenue/max*145):0}px`}} />
+                      <span className="text-[10px] text-gray-500 whitespace-nowrap">{item.label}</span>
+                    </div>)}
+                  </div></div>}
+              </>;
+            })()}
+          </section>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <PieChart title="Tỷ lệ trạng thái hóa đơn" items={invoiceStatusSlices} />
