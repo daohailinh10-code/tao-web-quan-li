@@ -13,7 +13,7 @@ export async function exportData(db) {
   return db.transaction(async (tx) => {
     const tables = {};
     for (const table of TABLES) tables[table] = await rows(tx, `SELECT * FROM "${table}" ORDER BY 1`);
-    return { format: "nhom31-backup-v1", created_at: new Date().toISOString(), tables };
+    return { format: "pinkbook-backup-v2", created_at: new Date().toISOString(), tables };
   });
 }
 
