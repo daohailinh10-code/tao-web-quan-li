@@ -1,7 +1,7 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { one } from "./db.js";
 import { hashPassword, verifyPassword } from "./security.js";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 import { BOOK_CATALOG } from "./book_catalog.js";
 import { VERIFIED_COVERS } from "./verified_covers.js";
 
@@ -79,7 +79,7 @@ export async function initialize(
 
   // Mặc định tài khoản chủ cửa hàng dùng số điện thoại chuẩn
   const ownerPhone = "0901234567";
-  const pass = password || process.env.OWNER_PASSWORD || "123456";
+  const pass = password || process.env.OWNER_PASSWORD || randomBytes(24).toString("base64url");
   const writeCredentials = async () => {
     if (!credentialDir) return;
     await mkdir(credentialDir, { recursive: true });
@@ -113,7 +113,7 @@ export async function initialize(
   if (await one(db, "SELECT id FROM users LIMIT 1")) {
     await db.query(
       "INSERT INTO users(phone,email,name,password,role) VALUES($1,$2,$3,$4,'owner')",
-      [ownerPhone, "owner@nhom31.local", "Chủ cửa hàng", await hashPassword(pass)],
+      [ownerPhone, "owner@pinkbook.local", "Chủ cửa hàng", await hashPassword(pass)],
     );
     await ensureBookCatalog(db);
     await ensureDemoEmployee(db);
