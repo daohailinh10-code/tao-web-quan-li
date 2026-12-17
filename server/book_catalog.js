@@ -7,7 +7,6 @@ export const BOOK_CATALOG = [
     "author": "Tô Hoài",
     "price": 65000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Dế+Mèn+phiêu+lưu+ký+Tô+Hoài"
   },
   {
     "sku": "S002",
@@ -16,7 +15,6 @@ export const BOOK_CATALOG = [
     "author": "Nguyễn Nhật Ánh",
     "price": 90000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Cho+tôi+xin+một+vé+đi+tuổi+thơ+Nguyễn+Nhật+Ánh"
   },
   {
     "sku": "S003",
@@ -25,7 +23,6 @@ export const BOOK_CATALOG = [
     "author": "Nguyễn Nhật Ánh",
     "price": 110000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Mắt+biếc+Nguyễn+Nhật+Ánh"
   },
   {
     "sku": "S004",
@@ -34,7 +31,6 @@ export const BOOK_CATALOG = [
     "author": "Nguyễn Nhật Ánh",
     "price": 125000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Tôi+thấy+hoa+vàng+trên+cỏ+xanh+Nguyễn+Nhật+Ánh"
   },
   {
     "sku": "S005",
@@ -43,7 +39,6 @@ export const BOOK_CATALOG = [
     "author": "Nguyễn Nhật Ánh",
     "price": 95000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Cô+gái+đến+từ+hôm+qua+Nguyễn+Nhật+Ánh"
   },
   {
     "sku": "S006",
@@ -52,7 +47,6 @@ export const BOOK_CATALOG = [
     "author": "Nam Cao",
     "price": 45000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Lão+Hạc+Nam+Cao"
   },
   {
     "sku": "S007",
@@ -61,7 +55,6 @@ export const BOOK_CATALOG = [
     "author": "Nam Cao",
     "price": 45000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Chí+Phèo+Nam+Cao"
   },
   {
     "sku": "S008",
@@ -70,7 +63,6 @@ export const BOOK_CATALOG = [
     "author": "Ngô Tất Tố",
     "price": 55000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Tắt+đèn+Ngô+Tất+Tố"
   },
   {
     "sku": "S009",
@@ -79,7 +71,6 @@ export const BOOK_CATALOG = [
     "author": "Vũ Trọng Phụng",
     "price": 85000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Số+đỏ+Vũ+Trọng+Phụng"
   },
   {
     "sku": "S010",
@@ -88,7 +79,6 @@ export const BOOK_CATALOG = [
     "author": "Kim Lân",
     "price": 50000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Vợ+nhặt+Kim+Lân"
   },
   {
     "sku": "S011",
@@ -97,7 +87,6 @@ export const BOOK_CATALOG = [
     "author": "Nguyễn Du",
     "price": 75000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Truyện+Kiều+Nguyễn+Du"
   },
   {
     "sku": "S012",
@@ -106,7 +95,6 @@ export const BOOK_CATALOG = [
     "author": "Hồ Chí Minh",
     "price": 55000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Nhật+ký+trong+tù+Hồ+Chí+Minh"
   },
   {
     "sku": "S013",
@@ -115,7 +103,6 @@ export const BOOK_CATALOG = [
     "author": "Nguyễn Đình Chiểu",
     "price": 60000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Lục+Vân+Tiên+Nguyễn+Đình+Chiểu"
   },
   {
     "sku": "S014",
@@ -124,7 +111,6 @@ export const BOOK_CATALOG = [
     "author": "Xuân Diệu",
     "price": 80000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Thơ+Xuân+Diệu+Xuân+Diệu"
   },
   {
     "sku": "S015",
@@ -133,7 +119,6 @@ export const BOOK_CATALOG = [
     "author": "Hàn Mặc Tử",
     "price": 75000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Thơ+Hàn+Mặc+Tử+Hàn+Mặc+Tử"
   },
   {
     "sku": "S016",
@@ -142,7 +127,6 @@ export const BOOK_CATALOG = [
     "author": "Victor Hugo",
     "price": 220000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Những+người+khốn+khổ+Victor+Hugo"
   },
   {
     "sku": "S017",
@@ -151,7 +135,6 @@ export const BOOK_CATALOG = [
     "author": "Victor Hugo",
     "price": 180000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Nhà+thờ+Đức+Bà+Paris+Victor+Hugo"
   },
   {
     "sku": "S018",
@@ -160,7 +143,6 @@ export const BOOK_CATALOG = [
     "author": "Hector Malot",
     "price": 145000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Không+gia+đình+Hector+Malot"
   },
   {
     "sku": "S019",
@@ -169,7 +151,6 @@ export const BOOK_CATALOG = [
     "author": "Ernest Hemingway",
     "price": 65000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Ông+già+và+biển+cả+Ernest+Hemingway"
   },
   {
     "sku": "S020",
@@ -178,7 +159,6 @@ export const BOOK_CATALOG = [
     "author": "Ernest Hemingway",
     "price": 120000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Chuông+nguyện+hồn+ai+Ernest+Hemingway"
   },
   {
     "sku": "S021",
@@ -187,7 +167,6 @@ export const BOOK_CATALOG = [
     "author": "Emily Brontë",
     "price": 135000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Đồi+gió+hú+Emily+Brontë"
   },
   {
     "sku": "S022",
@@ -196,7 +175,6 @@ export const BOOK_CATALOG = [
     "author": "Jane Austen",
     "price": 150000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Kiêu+hãnh+và+định+kiến+Jane+Austen"
   },
   {
     "sku": "S023",
@@ -205,7 +183,6 @@ export const BOOK_CATALOG = [
     "author": "Charlotte Brontë",
     "price": 160000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Jane+Eyre+Charlotte+Brontë"
   },
   {
     "sku": "S024",
@@ -214,7 +191,6 @@ export const BOOK_CATALOG = [
     "author": "Margaret Mitchell",
     "price": 250000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Cuốn+theo+chiều+gió+Margaret+Mitchell"
   },
   {
     "sku": "S025",
@@ -223,7 +199,6 @@ export const BOOK_CATALOG = [
     "author": "Harper Lee",
     "price": 130000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Giết+con+chim+nhại+Harper+Lee"
   },
   {
     "sku": "S026",
@@ -232,7 +207,6 @@ export const BOOK_CATALOG = [
     "author": "Paulo Coelho",
     "price": 79000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Nhà+giả+kim+Paulo+Coelho"
   },
   {
     "sku": "S027",
@@ -241,7 +215,6 @@ export const BOOK_CATALOG = [
     "author": "Antoine de Saint-Exupéry",
     "price": 65000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Hoàng+tử+bé+Antoine+de+Saint-Exupéry"
   },
   {
     "sku": "S028",
@@ -250,7 +223,6 @@ export const BOOK_CATALOG = [
     "author": "Jonas Jonasson",
     "price": 160000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Ông+trăm+tuổi+trèo+qua+cửa+sổ+và+biến+mất+Jonas+Jonasson"
   },
   {
     "sku": "S029",
@@ -259,7 +231,6 @@ export const BOOK_CATALOG = [
     "author": "Haruki Murakami",
     "price": 150000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Rừng+Na+Uy+Haruki+Murakami"
   },
   {
     "sku": "S030",
@@ -268,7 +239,6 @@ export const BOOK_CATALOG = [
     "author": "Haruki Murakami",
     "price": 190000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Kafka+bên+bờ+biển+Haruki+Murakami"
   },
   {
     "sku": "S031",
@@ -277,7 +247,6 @@ export const BOOK_CATALOG = [
     "author": "Haruki Murakami",
     "price": 180000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=1Q84+-+Tập+1+Haruki+Murakami"
   },
   {
     "sku": "S032",
@@ -286,7 +255,6 @@ export const BOOK_CATALOG = [
     "author": "Ayn Rand",
     "price": 250000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Suối+nguồn+Ayn+Rand"
   },
   {
     "sku": "S033",
@@ -295,7 +263,6 @@ export const BOOK_CATALOG = [
     "author": "J. D. Salinger",
     "price": 95000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Bắt+trẻ+đồng+xanh+J.+D.+Salinger"
   },
   {
     "sku": "S034",
@@ -304,7 +271,6 @@ export const BOOK_CATALOG = [
     "author": "George Orwell",
     "price": 95000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=1984+George+Orwell"
   },
   {
     "sku": "S035",
@@ -313,7 +279,6 @@ export const BOOK_CATALOG = [
     "author": "George Orwell",
     "price": 65000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Trại+súc+vật+George+Orwell"
   },
   {
     "sku": "S036",
@@ -322,7 +287,6 @@ export const BOOK_CATALOG = [
     "author": "Yuval Noah Harari",
     "price": 220000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Sapiens:+Lược+sử+loài+người+Yuval+Noah+Harari"
   },
   {
     "sku": "S037",
@@ -331,7 +295,6 @@ export const BOOK_CATALOG = [
     "author": "Yuval Noah Harari",
     "price": 250000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Homo+Deus:+Lược+sử+tương+lai+Yuval+Noah+Harari"
   },
   {
     "sku": "S038",
@@ -340,7 +303,6 @@ export const BOOK_CATALOG = [
     "author": "Yuval Noah Harari",
     "price": 200000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=21+bài+học+cho+thế+kỷ+21+Yuval+Noah+Harari"
   },
   {
     "sku": "S039",
@@ -349,7 +311,6 @@ export const BOOK_CATALOG = [
     "author": "Stephen Hawking",
     "price": 120000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Lược+sử+thời+gian+Stephen+Hawking"
   },
   {
     "sku": "S040",
@@ -358,7 +319,6 @@ export const BOOK_CATALOG = [
     "author": "Stephen Hawking",
     "price": 180000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Vũ+trụ+trong+vỏ+hạt+dẻ+Stephen+Hawking"
   },
   {
     "sku": "S041",
@@ -367,7 +327,6 @@ export const BOOK_CATALOG = [
     "author": "Charles Darwin",
     "price": 160000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Nguồn+gốc+các+loài+Charles+Darwin"
   },
   {
     "sku": "S042",
@@ -376,7 +335,6 @@ export const BOOK_CATALOG = [
     "author": "Siddhartha Mukherjee",
     "price": 280000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Gen:+Lịch+sử+và+tương+lai+của+nhân+loại+Siddhartha+Mukherjee"
   },
   {
     "sku": "S043",
@@ -385,7 +343,6 @@ export const BOOK_CATALOG = [
     "author": "Ocean Vuong",
     "price": 150000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Một+thoáng+ta+rực+rỡ+ở+nhân+gian+Ocean+Vuong"
   },
   {
     "sku": "S044",
@@ -394,7 +351,6 @@ export const BOOK_CATALOG = [
     "author": "Viktor E. Frankl",
     "price": 85000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Đi+tìm+lẽ+sống+Viktor+E.+Frankl"
   },
   {
     "sku": "S045",
@@ -403,7 +359,6 @@ export const BOOK_CATALOG = [
     "author": "Gustave Le Bon",
     "price": 95000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Tâm+lý+học+đám+đông+Gustave+Le+Bon"
   },
   {
     "sku": "S046",
@@ -412,7 +367,6 @@ export const BOOK_CATALOG = [
     "author": "Daniel Kahneman",
     "price": 250000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Tư+duy+nhanh+và+chậm+Daniel+Kahneman"
   },
   {
     "sku": "S047",
@@ -421,7 +375,6 @@ export const BOOK_CATALOG = [
     "author": "Dan Ariely",
     "price": 150000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Phi+lý+trí+Dan+Ariely"
   },
   {
     "sku": "S048",
@@ -430,7 +383,6 @@ export const BOOK_CATALOG = [
     "author": "Dale Carnegie",
     "price": 76000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Đắc+nhân+tâm+Dale+Carnegie"
   },
   {
     "sku": "S049",
@@ -439,7 +391,6 @@ export const BOOK_CATALOG = [
     "author": "Dale Carnegie",
     "price": 80000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=Quẳng+gánh+lo+đi+và+vui+sống+Dale+Carnegie"
   },
   {
     "sku": "S050",
@@ -448,6 +399,5 @@ export const BOOK_CATALOG = [
     "author": "Stephen R. Covey",
     "price": 180000,
     "image": "",
-    "datasheet": "https://www.google.com/search?tbm=isch&q=7+thói+quen+hiệu+quả+Stephen+R.+Covey"
   }
 ];
