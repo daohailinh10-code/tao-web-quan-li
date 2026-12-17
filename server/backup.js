@@ -17,6 +17,8 @@ export async function exportData(db) {
 }
 
 const xml = value => String(value ?? "")
+  // XML 1.0 không cho phép một số ký tự điều khiển; loại bỏ để tránh hỏng toàn bộ workbook.
+  .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFE\\uFFFF]/g, "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
