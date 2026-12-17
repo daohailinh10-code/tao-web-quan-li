@@ -812,8 +812,8 @@ export async function command(db, u, action, b = {}) {
     } else
       r = await one(
         db,
-        "INSERT INTO users(name,phone,email,password,role) VALUES($1,$2,$3,$4,'employee') RETURNING *",
-        [name, phone, emailVal, await hashPassword(password(b.password))],
+        "INSERT INTO users(name,phone,email,password,role,permissions) VALUES($1,$2,$3,$4,'employee',$5) RETURNING *",
+        [name, phone, emailVal, await hashPassword(password(b.password)), json(["products", "orders", "customers"])],
       );
     await audit(db, u, action, `user:${r.id}`, safeUser(old), safeUser(r));
     return safeUser(r);
