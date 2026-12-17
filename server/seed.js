@@ -97,7 +97,6 @@ export async function initialize(
     console.log(`Tài khoản quản lý: ${ownerPhone}`);
     if (await verifyPassword(pass, existingOwner.password)) {
       await writeCredentials();
-      console.log(`Mật khẩu quản lý: ${pass}`);
     } else {
       if (credentialDir) {
         await mkdir(credentialDir, { recursive: true });
@@ -118,7 +117,6 @@ export async function initialize(
     await ensureDemoEmployee(db);
     await writeCredentials();
     console.log(`Tài khoản quản lý: ${ownerPhone}`);
-    console.log(`Mật khẩu quản lý: ${pass}`);
     return pass;
   }
 
@@ -177,7 +175,6 @@ export async function initialize(
   // 8. Lưu và in thông tin đăng nhập để dễ sao chép khi chạy lần đầu.
   await writeCredentials();
   console.log(`Tài khoản quản lý: ${ownerPhone}`);
-  console.log(`Mật khẩu quản lý: ${pass}`);
   if (credentialDir) console.log(`Thông tin đăng nhập lưu tại: ${credentialDir}/first-login.txt`);
 
   return pass;
