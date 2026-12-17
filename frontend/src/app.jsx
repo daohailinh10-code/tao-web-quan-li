@@ -196,12 +196,13 @@ Chọn Hủy để bỏ đơn đang làm.');
     }
     setActiveTab(section.id);
     setMenuOpen(false);
-    if (section.id === 'thongke') refreshPeople().catch(error => setAuthError(error.message));
+    if (section.id === 'thongke') refreshPeople().catch(error => setWorkspaceError(error.message));
   };
   const [currentUser, setCurrentUser] = useState(null);
   const posDraftKey = `pinkbook:pos-draft:${currentUser?.id || 'guest'}`;
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
+  const [workspaceError, setWorkspaceError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [customers, setCustomers] = useState([]);
@@ -321,7 +322,7 @@ Chọn Hủy để bỏ đơn đang làm.');
       setEmployees([]);
       setAccounts([]);
     } catch (error) {
-      setAuthError(error.message);
+      setWorkspaceError(error.message);
     } finally {
       setSigningOut(false);
     }
@@ -363,7 +364,7 @@ Chọn Hủy để bỏ đơn đang làm.');
         </header>
         <main className="main-content">
           <div className="page-heading"><div><span className="eyebrow">PINKBOOK / QUẢN LÝ</span><h1>{active.label}</h1><p>{active.description}</p></div><div className="heading-actions">{currentUser.role === 'owner' && <a className="primary backup-download" href="/api/backup/excel"><FileSpreadsheet size={17} /> Sao lưu Excel</a>}<div className="heading-icon"><ActiveIcon size={26} strokeWidth={1.8} /></div></div></div>
-          {authError && <div className="form-error workspace-error" role="alert">{authError}</div>}
+          {workspaceError && <div className="form-error workspace-error" role="alert">{workspaceError}</div>}
           {currentUser.demo && <div className="demo-banner">Bạn đang xem bản dùng thử nhân viên. Thao tác lưu dữ liệu và thanh toán được khóa; hãy đăng ký tài khoản để sử dụng thật.</div>}
           {active.id === 'trangchu' && <HomeWorkspace books={books} invoices={invoices} customers={customers} employees={employees} stock={stock} locations={locations} onNavigate={id => setActiveTab(id)} />}
           {active.id === 'sach' && <BookWorkspace user={currentUser} />}
