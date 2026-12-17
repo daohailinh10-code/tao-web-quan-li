@@ -239,6 +239,14 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.ok(movements.some(item => item.delta < 0), 'POS sale movement without voucher must remain visible');
     assert.ok(movements.some(item => item.delta > 0), 'quick stock receive movement without voucher must remain visible');
 
+    const currentOwnerState = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
+    const currentEmployee = currentOwnerState.users.find(user => user.id === employee.id);
+    const revokeOrders = await fetch(`${baseUrl}/api/action/user.permissions`, { method: 'POST', headers: { ...mutationHeaders, Cookie: cookie }, body: JSON.stringify({ id: employee.id, version: currentEmployee.version, permissions: ['products'] }) });
+    assert.equal(revokeOrders.status, 200);
+    const revokedState = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: employeeCookie } })).json();
+    assert.equal(revokedState.orders, undefined, 'Revoked permissions must immediately hide protected state');
+    const revokedSale = await fetch(`${baseUrl}/api/action/pos.sale`, { method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie }, body: JSON.stringify({ request_key: 'pos-revoked-permission', payment_method: 'cash', lines: [{ product_id: book.id, quantity: 1 }] }) });
+    assert.equal(revokedSale.status, 403);
     const demoLogin = await fetch(`${baseUrl}/api/demo-login`, { method: 'POST', headers: mutationHeaders, body: '{}' });
     assert.equal(demoLogin.status, 200);
     const demoCookie = demoLogin.headers.get('set-cookie')?.split(';')[0];
