@@ -2,7 +2,7 @@
 
 ## Trạng thái
 
-Tài liệu này mô tả phạm vi kiểm thử hiện tại, không khẳng định kết quả của một commit chưa được chạy. Sau khi push nhánh `fix/reviewer-findings`, cần chạy GitHub Actions hoặc chạy `npm test` với Node.js >=22.12.0 và ghi lại commit SHA cùng kết quả thực tế.
+Kết quả CI: GitHub Actions workflow `PinkBook test` lần chạy **#71** đã hoàn tất thành công trên commit `64bb9935fe3e82a4fcb98805789474573b63f594` (Node.js 22.12.0, Ubuntu). Job `npm test` thành công; runtime có 2 test case pass và production build hoàn tất.
 
 ## Môi trường và lệnh
 
@@ -18,7 +18,7 @@ Script `npm test` chạy `node --test tests/runtime.test.js` và tiếp đó `np
 
 - Khởi tạo database và tài khoản owner.
 - Đăng ký, duyệt, đăng nhập và đăng xuất nhân viên.
-- Kiểm tra session, trạng thái khóa tài khoản và quyền theo `users.permissions`.
+- Kiểm tra session, trạng thái khóa tài khoản và quyền theo `users.permissions`, bao gồm thu hồi quyền ngay khi session đang mở.
 - Phân công ca, chấm công, xem lịch.
 - Xuất workbook Excel: MIME chính xác, tên file `.xlsx`, chữ ký ZIP.
 - Quản lý khách hàng và sách.
@@ -28,6 +28,8 @@ Script `npm test` chạy `node --test tests/runtime.test.js` và tiếp đó `np
 - Chặn request thay đổi dữ liệu thiếu JSON content type hoặc có Origin không đáng tin.
 - Thông báo đăng nhập chung cho số điện thoại không tồn tại và mật khẩu sai.
 - Build frontend.
+
+Lưu ý: bước `npm ci` ghi nhận 1 cảnh báo lỗ hổng mức Critical từ dependency audit. Cần chạy `npm audit` riêng để xác định package và đánh giá cập nhật; cảnh báo này không làm job test/build thất bại.
 
 ## Lưu ý về kết quả
 
