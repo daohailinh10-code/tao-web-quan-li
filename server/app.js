@@ -183,8 +183,10 @@ export function createApp(db) {
     if (!user || user.role !== "owner") fail("Chỉ chủ cửa hàng được sao lưu dữ liệu.", 403);
     const workbook = await exportExcel(db);
     const date = new Date().toISOString().slice(0, 10);
-    res.setHeader("Content-Type", "application/vnd.ms-excel; charset=utf-8");
-    res.setHeader("Content-Disposition", `attachment; filename="pinkbook-backup-${date}.xls"`);
+    // exportExcel tạo SpreadsheetML 2003 (XML), không phải workbook nhị phân .xls/.xlsx.
+    // Dùng phần mở rộng .xml để Excel không cảnh báo sai định dạng tệp.
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="pinkbook-backup-${date}.xml"`);
     res.setHeader("Cache-Control", "no-store");
     res.send("\uFEFF" + workbook);
   });
