@@ -107,9 +107,15 @@ export async function initialize(
     }
     if (savedPassword && await verifyPassword(savedPassword, existingOwner.password)) {
       if (configuredPassword) await writeCredentials();
+    } else if (!configuredPassword && credentialDir) {
+      const passwordChanged = await one(db, "SELECT id FROM audit WHERE actor=$1 AND action='password.change' LIMIT 1", [existingOwner.id]);
+      if (passwordChanged) {
+        await mkdir(credentialDir, { recursive: true });
+        await writeFile(credentialDir + "/first-login.txt", "TAI KHOAN CHU CUA HANG\nSo dien thoai: " + ownerPhone + "\nMat khau da duoc doi trong web. Hay dung mat khau moi da dat.\n", { mode: 0o600 });
+      }
     } else if (configuredPassword && credentialDir) {
       await mkdir(credentialDir, { recursive: true });
-      await writeFile(credentialDir + "/first-login.txt", "TAI KHOAN CHU CUA HANG\\nSo dien thoai: " + ownerPhone + "\\nMat khau da duoc doi trong web. Hay dung mat khau moi da dat.\\n", { mode: 0o600 });
+      await writeFile(credentialDir + "/first-login.txt", "TAI KHOAN CHU CUA HANG\nSo dien thoai: " + ownerPhone + "\nMat khau da duoc doi trong web. Hay dung mat khau moi da dat.\n", { mode: 0o600 });
       console.log("Mật khẩu quản lý đã được đổi trong web; dùng mật khẩu mới đã đặt.");
     }
     return null;
