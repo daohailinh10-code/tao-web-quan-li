@@ -639,7 +639,7 @@ export async function command(db, u, action, b = {}) {
       json(specs).length > 10000 ||
       Object.values(specs).some((v) => typeof v !== "string")
     )
-      fail("Thông số kỹ thuật không hợp lệ.");
+      fail("Thuộc tính sách không hợp lệ.");
     const data = [
       text(b.sku, "Mã sách", 50),
       text(b.name, "Tên sách", 150),
@@ -647,8 +647,6 @@ export async function command(db, u, action, b = {}) {
       text(b.unit || "cuốn", "Đơn vị", 20),
       optional(b.description, 5000),
       url(b.image),
-      url(b.datasheet),
-      url(b.pinout),
       json(specs),
       b.active !== false,
     ];
@@ -656,13 +654,13 @@ export async function command(db, u, action, b = {}) {
     if (old) {
       p = await one(
         db,
-        "UPDATE products SET sku=$1,name=$2,category_id=$3,unit=$4,description=$5,image=$6,datasheet=$7,pinout=$8,specs=$9,active=$10 WHERE id=$11 RETURNING *",
+        "UPDATE products SET sku=$1,name=$2,category_id=$3,unit=$4,description=$5,image=$6,specs=$7,active=$8 WHERE id=$9 RETURNING *",
         [...data, old.id],
       );
     } else
       p = await one(
         db,
-        "INSERT INTO products(sku,name,category_id,unit,description,image,datasheet,pinout,specs,active) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *",
+        "INSERT INTO products(sku,name,category_id,unit,description,image,specs,active) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",
         data,
       );
     await audit(db, u, "product.save", `product:${p.id}`, old, p);
