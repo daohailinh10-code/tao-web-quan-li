@@ -170,7 +170,7 @@ export async function state(db, u) {
     );
     return out;
   }
-  const can = (p) => u.role === "owner" || (u.role === "employee" && (["products", "orders", "customers"].includes(p) || u.permissions.includes(p)));
+  const can = (p) => u.role === "owner" || (u.role === "employee" && Array.isArray(u.permissions) && u.permissions.includes(p));
   if (can("orders") || can("shipping"))
     out.orders = await rows(
       db,
@@ -280,6 +280,8 @@ export async function command(db, u, action, b = {}) {
   }
   if (action === "pos.sale") {
     permit(u,"orders");
+    const requestKey = text(b.request_key, "Mã yêu cầu thanh toán", 100);
+    if (!requestKey.startsWith("pos-")) fail("Mã yêu cầu thanh toán không hợp lệ.");
     if (!Array.isArray(b.lines) || !b.lines.length || b.lines.length > 50) fail("Giỏ hàng trống hoặc quá nhiều sách.");
     const paymentMethod = b.payment_method;
     if (!["cash", "bank_transfer"].includes(paymentMethod)) fail("Vui lòng chọn thanh toán bằng tiền mặt hoặc chuyển khoản.");
@@ -307,6 +309,13 @@ export async function command(db, u, action, b = {}) {
     }
     const grossTotal = total;
     const redeemPoints = integer(b.redeem_points || 0, "Điểm sử dụng", 0, 1000000);
+    const requestHash = digest(json({ lines, redeemPoints, paymentMethod, buyer_name: buyer?.name || null, buyer_phone: buyer?.phone || null }));
+    const existingSale = await one(db, "SELECT o.id,o.total,o.request_hash,a.after_data FROM orders o LEFT JOIN audit a ON a.action='pos.sale' AND a.entity=('order:' || o.id::text) WHERE o.request_key=$1 ORDER BY a.id DESC LIMIT 1", [requestKey]);
+    if (existingSale) {
+      if (existingSale.request_hash !== requestHash) fail("Mã yêu cầu đã được dùng cho nội dung thanh toán khác.", 409);
+      const previous = existingSale.after_data || {};
+      return { id: existingSale.id, total: Number(existingSale.total), subtotal: Number(previous.gross_total || existingSale.total), discount: Number(previous.discount || 0), redeemed: Number(previous.redeemed || 0), earned: Number(previous.earned || 0), points_balance: Number(previous.points_balance || 0), message: "Giao dịch đã được ghi nhận trước đó." };
+    }
     if (buyer) await db.query("INSERT INTO customer_points(customer_id,points) VALUES($1,0) ON CONFLICT(customer_id) DO NOTHING",[buyer.id]);
     const pointRow = buyer ? await one(db,"SELECT points FROM customer_points WHERE customer_id=$1 FOR UPDATE",[buyer.id]) : null;
     const availablePoints = Number(pointRow?.points || 0);
@@ -316,7 +325,7 @@ export async function command(db, u, action, b = {}) {
     if (discount > grossTotal) fail("Giá trị quy đổi điểm không được vượt quá hóa đơn.");
     const payable = grossTotal - discount;
     const earned = buyer ? Math.floor(payable * 0.05) : 0;
-    const order = await one(db,"INSERT INTO orders(user_id,request_key,request_hash,status,recipient,phone,address,lines,total,paid,completed_at,history,payment_method) VALUES($1,$2,$3,'completed',$4,$5,'Tại cửa hàng',$6,$7,TRUE,NOW(),'[]',$8) RETURNING id",[customerId,`pos-${Date.now()}-${Math.random()}`,digest(json({lines,redeemPoints,paymentMethod})),buyer?.name || 'Khách lẻ',buyer?.phone || '',json(lines),payable,paymentMethod]);
+    const order = await one(db,"INSERT INTO orders(user_id,request_key,request_hash,status,recipient,phone,address,lines,total,paid,completed_at,history,payment_method) VALUES($1,$2,$3,'completed',$4,$5,'Tại cửa hàng',$6,$7,TRUE,NOW(),'[]',$8) RETURNING id",[customerId,requestKey,requestHash,buyer?.name || 'Khách lẻ',buyer?.phone || '',json(lines),payable,paymentMethod]);
     for (const line of lines) {
       let remaining = line.quantity;
       const positions = await rows(db,"SELECT location_id,quantity FROM stock WHERE product_id=$1 AND quantity>0 ORDER BY location_id",[line.product_id]);
@@ -899,7 +908,7 @@ export async function command(db, u, action, b = {}) {
     const [from, to] = dateRange(b);
     return await rows(
       db,
-      `SELECT m.*,p.sku,p.name,l.name location,u.name actor_name,v.type,v.order_id,v.reference_id,v.reason FROM movements m JOIN products p ON p.id=m.product_id JOIN locations l ON l.id=m.location_id JOIN users u ON u.id=m.actor JOIN vouchers v ON v.id=m.voucher_id WHERE m.created_at >= $1::date AND m.created_at < $2::date + INTERVAL '1 day' ORDER BY m.id DESC`,
+      `SELECT m.*,p.sku,p.name,l.name location,u.name actor_name,v.type,v.order_id,v.reference_id,v.reason FROM movements m JOIN products p ON p.id=m.product_id JOIN locations l ON l.id=m.location_id JOIN users u ON u.id=m.actor LEFT JOIN vouchers v ON v.id=m.voucher_id WHERE m.created_at >= $1::date AND m.created_at < $2::date + INTERVAL '1 day' ORDER BY m.id DESC`,
       [from, to],
     );
   }
