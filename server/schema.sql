@@ -64,11 +64,11 @@ CREATE TABLE IF NOT EXISTS products (
     unit TEXT NOT NULL DEFAULT 'cuốn',
     description TEXT NOT NULL DEFAULT '',
     image TEXT NOT NULL DEFAULT '',
-    datasheet TEXT NOT NULL DEFAULT '',
-    pinout TEXT NOT NULL DEFAULT '',
     specs JSONB NOT NULL DEFAULT '{}',
     active BOOLEAN NOT NULL DEFAULT TRUE
 );
+ALTER TABLE products DROP COLUMN IF EXISTS datasheet;
+ALTER TABLE products DROP COLUMN IF EXISTS pinout;
 
 CREATE TABLE IF NOT EXISTS stock (
     product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
