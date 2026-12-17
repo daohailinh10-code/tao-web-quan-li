@@ -31,8 +31,10 @@ export function createApp(db) {
     });
     if (req.path.startsWith("/api") && !["GET", "HEAD"].includes(req.method)) {
       const origin = req.headers.origin;
+      const forwardedHost = req.headers["x-forwarded-host"] || req.headers.host;
+      const forwardedProto = req.headers["x-forwarded-proto"] || req.protocol;
       const trusted = [
-        `http://${req.headers.host}`,
+        `${String(forwardedProto).split(",")[0].trim()}://${String(forwardedHost).split(",")[0].trim()}`,
         process.env.APP_ORIGIN,
         "http://localhost:5173",
         "http://127.0.0.1:5173",
