@@ -1,5 +1,6 @@
 import { rows, one } from "./db.js";
 import { readFile } from "node:fs/promises";
+import { createXlsx } from "./xlsx.js";
 
 // Các bảng nghiệp vụ thực tế trong schema hiện tại. Không xuất sessions vì chứa token đăng nhập.
 export const TABLES = [
@@ -89,62 +90,27 @@ export async function exportExcel(db) {
     return { summary, details };
   });
 
-  const worksheet = (name, records, columns) => {
-    const header = `<Row>${columns.map(([label]) => cell(label)).join("")}</Row>`;
-    const body = records.map(record =>
-      `<Row>${columns.map(([, key]) => cell(record[key])).join("")}</Row>`
-    ).join("");
-    return `<Worksheet ss:Name="${xml(name.slice(0,31))}"><Table>${header}${body}</Table></Worksheet>`;
-  };
-
-  const rawSheets = Object.entries(backup.tables).map(([name, records]) => {
+  const sheets = Object.entries(backup.tables).map(([name, records]) => {
     const columns = records.length ? Object.keys(records[0]) : [];
-    const header = columns.length
-      ? `<Row>${columns.map(cell).join("")}</Row>`
-      : "<Row><Cell><Data ss:Type=\"String\">Không có dữ liệu</Data></Cell></Row>";
-    const body = records.map(record =>
-      `<Row>${columns.map(column => cell(record[column])).join("")}</Row>`
-    ).join("");
-    return `<Worksheet ss:Name="${xml(name.slice(0,31))}"><Table>${header}${body}</Table></Worksheet>`;
+    const header = columns.length ? columns : ['Dữ liệu'];
+    const body = records.map(record => columns.map(column => record[column]));
+    return { name, rows: [header, ...body] };
   });
-
-  const summarySheet = worksheet("Tong hop cham cong", attendance.summary, [
-    ["Mã nhân viên", "employee_id"],
-    ["Họ tên nhân viên", "employee_name"],
-    ["Tổng ca được xếp", "scheduled_shifts"],
-    ["Số ca đã chấm công", "attended_shifts"],
-    ["Số ca vắng", "absent_shifts"],
-    ["Ca chưa chấm giờ ra", "unfinished_shifts"],
-    ["Tổng số công", "total_work_days"],
-    ["Tổng giờ làm thực tế", "actual_hours"],
-  ]);
-  const detailSheet = worksheet("Chi tiet cham cong", attendance.details, [
-    ["Mã nhân viên", "employee_id"],
-    ["Họ tên nhân viên", "employee_name"],
-    ["Ngày làm", "work_date"],
-    ["Ca làm", "shift_name"],
-    ["Giờ bắt đầu dự kiến", "scheduled_start"],
-    ["Giờ kết thúc dự kiến", "scheduled_end"],
-    ["Giờ vào thực tế", "check_in"],
-    ["Giờ ra thực tế", "check_out"],
-    ["Số giờ thực tế", "actual_hours"],
-    ["Số công", "work_days"],
-    ["Trạng thái", "attendance_status"],
-    ["Nhiệm vụ", "task"],
-  ]);
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:html="http://www.w3.org/TR/REC-html40">
- <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Title>PinkBook data backup</Title><Created>${xml(backup.created_at)}</Created></DocumentProperties>
- ${rawSheets.join("")}
- ${summarySheet}
- ${detailSheet}
-</Workbook>`;
+  sheets.push({
+    name: 'Tong hop cham cong',
+    rows: [
+      ['Mã nhân viên', 'Họ tên nhân viên', 'Tổng ca được xếp', 'Số ca đã chấm công', 'Số ca vắng', 'Ca chưa chấm giờ ra', 'Tổng số công', 'Tổng giờ làm thực tế'],
+      ...attendance.summary.map(record => [record.employee_id, record.employee_name, record.scheduled_shifts, record.attended_shifts, record.absent_shifts, record.unfinished_shifts, record.total_work_days, record.actual_hours])
+    ]
+  });
+  sheets.push({
+    name: 'Chi tiet cham cong',
+    rows: [
+      ['Mã nhân viên', 'Họ tên nhân viên', 'Ngày làm', 'Ca làm', 'Giờ bắt đầu dự kiến', 'Giờ kết thúc dự kiến', 'Giờ vào thực tế', 'Giờ ra thực tế', 'Số giờ thực tế', 'Số công', 'Trạng thái', 'Nhiệm vụ'],
+      ...attendance.details.map(record => [record.employee_id, record.employee_name, record.work_date, record.shift_name, record.scheduled_start, record.scheduled_end, record.check_in, record.check_out, record.actual_hours, record.work_days, record.attendance_status, record.task])
+    ]
+  });
+  return createXlsx(sheets);
 }
 
 

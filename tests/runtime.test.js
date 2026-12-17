@@ -98,12 +98,10 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.ok(visibleToOwner[0].check_in);
     const excelResponse = await fetch(`${baseUrl}/api/backup/excel`, { headers: { Cookie: cookie } });
     assert.equal(excelResponse.status, 200);
-    const excel = await excelResponse.text();
-    assert.match(excel, /Tong hop cham cong/);
-    assert.match(excel, /Chi tiet cham cong/);
-    assert.match(excel, /Tổng số công/);
-    assert.match(excel, /Tổng giờ làm thực tế/);
-    assert.match(excel, /Nhân viên thử/);
+    assert.match(excelResponse.headers.get('content-type') || '', /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/);
+    assert.match(excelResponse.headers.get('content-disposition') || '', /filename="pinkbook-backup-\d{4}-\d{2}-\d{2}\.xlsx"/);
+    const excel = Buffer.from(await excelResponse.arrayBuffer());
+    assert.equal(excel.subarray(0, 4).toString('hex'), '504b0304', 'Tệp xuất phải là ZIP container của workbook XLSX');
 
     const secondEmployee = await fetch(`${baseUrl}/api/action/user.save`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: cookie },
