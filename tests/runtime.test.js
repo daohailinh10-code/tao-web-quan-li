@@ -26,8 +26,7 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     const address = server.address();
     const baseUrl = `http://127.0.0.1:${address.port}`;
     const mutationHeaders = {
-      'Content-Type': 'application/json',
-      'x-app-request': 'nhom31'
+      'Content-Type': 'application/json'
     };
 
     const healthResponse = await fetch(`${baseUrl}/api/health`);
@@ -75,6 +74,10 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(employeeData.user.role, 'employee');
     assert.deepEqual(employeeData.user.permissions, ['products', 'orders', 'customers']);
     const employeeCookie = employeeLogin.headers.get('set-cookie')?.split(';')[0];
+    const missingJsonType = await fetch(`${baseUrl}/api/logout`, { method: 'POST', headers: { Cookie: employeeCookie }, body: '{}' });
+    assert.equal(missingJsonType.status, 415);
+    const foreignOrigin = await fetch(`${baseUrl}/api/logout`, { method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie, Origin: 'https://attacker.example' }, body: '{}' });
+    assert.equal(foreignOrigin.status, 403);
 
     const workDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
     const assigned = await fetch(`${baseUrl}/api/action/shift.assign`, {
@@ -151,13 +154,19 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(received.status, 200);
     const sold = await fetch(`${baseUrl}/api/action/pos.sale`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
-      body: JSON.stringify({ buyer_name: customer.name, buyer_phone: customer.phone, payment_method: 'cash', lines: [{ product_id: book.id, quantity: 2 }] })
+      body: JSON.stringify({ request_key: 'pos-test-sale-001', buyer_name: customer.name, buyer_phone: customer.phone, payment_method: 'cash', lines: [{ product_id: book.id, quantity: 2 }] })
     });
     assert.equal(sold.status, 200);
-    assert.equal((await sold.json()).earned, 5000);
+    const firstSaleReceipt = await sold.json();
+    assert.equal(firstSaleReceipt.earned, 5000);
+    const duplicateSale = await fetch(`${baseUrl}/api/action/pos.sale`, { method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie }, body: JSON.stringify({ request_key: 'pos-test-sale-001', buyer_name: customer.name, buyer_phone: customer.phone, payment_method: 'cash', lines: [{ product_id: book.id, quantity: 2 }] }) });
+    assert.equal(duplicateSale.status, 200);
+    assert.equal((await duplicateSale.json()).id, firstSaleReceipt.id);
+    const conflictingDuplicate = await fetch(`${baseUrl}/api/action/pos.sale`, { method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie }, body: JSON.stringify({ request_key: 'pos-test-sale-001', buyer_name: customer.name, buyer_phone: customer.phone, payment_method: 'cash', lines: [{ product_id: book.id, quantity: 1 }] }) });
+    assert.equal(conflictingDuplicate.status, 409);
     const guestSold = await fetch(`${baseUrl}/api/action/pos.sale`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
-      body: JSON.stringify({ payment_method: 'cash', lines: [{ product_id: book.id, quantity: 1 }] })
+      body: JSON.stringify({ request_key: 'pos-test-sale-guest-001', payment_method: 'cash', lines: [{ product_id: book.id, quantity: 1 }] })
     });
     assert.equal(guestSold.status, 200);
     const guestSale = await guestSold.json();
@@ -169,7 +178,7 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(afterSale.orders.find(order => order.id === guestSale.id)?.payment_method, 'cash');
     const newMemberSale = await fetch(`${baseUrl}/api/action/pos.sale`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: secondCookie },
-      body: JSON.stringify({ buyer_name: 'Khách tích điểm mới', buyer_phone: '0934567890', payment_method: 'bank_transfer', lines: [{ product_id: book.id, quantity: 1 }] })
+      body: JSON.stringify({ request_key: 'pos-test-sale-member-001', buyer_name: 'Khách tích điểm mới', buyer_phone: '0934567890', payment_method: 'bank_transfer', lines: [{ product_id: book.id, quantity: 1 }] })
     });
     assert.equal(newMemberSale.status, 200);
     const newMemberReceipt = await newMemberSale.json();
@@ -180,7 +189,7 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(createdMemberState.customers.find(user => user.phone === '0934567890').points, 2500);
     const redeemedSale = await fetch(`${baseUrl}/api/action/pos.sale`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
-      body: JSON.stringify({ buyer_name: customer.name, buyer_phone: customer.phone, redeem_points: 2000, payment_method: 'bank_transfer', lines: [{ product_id: book.id, quantity: 1 }] })
+      body: JSON.stringify({ request_key: 'pos-test-sale-redeem-001', buyer_name: customer.name, buyer_phone: customer.phone, redeem_points: 2000, payment_method: 'bank_transfer', lines: [{ product_id: book.id, quantity: 1 }] })
     });
     assert.equal(redeemedSale.status, 200);
     const redeemedReceipt = await redeemedSale.json();
@@ -221,6 +230,12 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(employeeState.customers.find(user => user.id === customer.id).name, 'Khách đã sửa');
     assert.equal(employeeState.users, undefined);
 
+    const movementResponse = await fetch(`${baseUrl}/api/action/movements`, { method: 'POST', headers: { ...mutationHeaders, Cookie: cookie }, body: JSON.stringify({ from: '2000-01-01', to: '2100-01-01' }) });
+    assert.equal(movementResponse.status, 200);
+    const movements = await movementResponse.json();
+    assert.ok(movements.some(item => item.delta < 0), 'POS sale movement without voucher must remain visible');
+    assert.ok(movements.some(item => item.delta > 0), 'quick stock receive movement without voucher must remain visible');
+
     const demoLogin = await fetch(`${baseUrl}/api/demo-login`, { method: 'POST', headers: mutationHeaders, body: '{}' });
     assert.equal(demoLogin.status, 200);
     const demoCookie = demoLogin.headers.get('set-cookie')?.split(';')[0];
@@ -249,6 +264,10 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(coverAfterRestart.image, 'https://example.com/my-cover.jpg');
     const oldLogin = await fetch(`${baseUrl}/api/login`, { method: 'POST', headers: mutationHeaders, body: JSON.stringify({ phone: '0901234567', password }) });
     assert.equal(oldLogin.status, 401);
+    assert.equal((await oldLogin.json()).error, 'Số điện thoại hoặc mật khẩu không đúng.');
+    const unknownLogin = await fetch(`${baseUrl}/api/login`, { method: 'POST', headers: mutationHeaders, body: JSON.stringify({ phone: '0990000000', password: 'Wrong-Password-22!' }) });
+    assert.equal(unknownLogin.status, 401);
+    assert.equal((await unknownLogin.json()).error, 'Số điện thoại hoặc mật khẩu không đúng.');
     const newLogin = await fetch(`${baseUrl}/api/login`, { method: 'POST', headers: mutationHeaders, body: JSON.stringify({ phone: '0901234567', password: changedPassword }) });
     assert.equal(newLogin.status, 200);
 
