@@ -247,6 +247,9 @@ Chọn Hủy để bỏ đơn đang làm.');
           setEmployees([]);
           setAuthError('Tài khoản đã bị khóa hoặc phiên đăng nhập hết hạn. Vui lòng liên hệ quản lý.');
         }
+        else if (data.user.version !== currentUser.version) {
+          setCurrentUser(data.user);
+        }
       } catch {
         // Không đăng xuất khi mạng tạm thời gián đoạn.
       } finally {
