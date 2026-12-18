@@ -178,7 +178,7 @@ export async function state(db, u) {
     );
     return out;
   }
-  const can = (p) => u.role === "owner" || (u.role === "employee" && Array.isArray(u.permissions) && u.permissions.includes(p));
+  const can = (p) => u.role === "owner" || (u.role === "employee" && (p === "receiving" || (Array.isArray(u.permissions) && u.permissions.includes(p))));
   if (can("orders") || can("shipping"))
     out.orders = await rows(
       db,
@@ -934,15 +934,12 @@ export async function command(db, u, action, b = {}) {
 
 function voucherPermission(u, type) {
   if (type === "adjust") owner(u);
-  else
-    permit(
-      u,
-      type === "in"
-        ? "receiving"
-        : type === "transfer"
-          ? "inventory"
-          : "shipping",
-    );
+  else if (type === "in") {
+    // Mọi nhân viên chính thức đều được lập và xác nhận phiếu nhập hàng.
+    if (u?.role !== "owner" && u?.role !== "employee")
+      fail("Chỉ nhân viên hoặc chủ cửa hàng được nhập hàng.", 403);
+  } else
+    permit(u, type === "transfer" ? "inventory" : "shipping");
 }
 
 async function saveVoucher(db, u, b) {
