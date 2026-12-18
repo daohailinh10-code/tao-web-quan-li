@@ -191,8 +191,10 @@ export async function state(db, u) {
       "SELECT * FROM stock ORDER BY product_id,location_id",
     );
   }
-  if (can("inventory") || can("receiving") || can("shipping"))
+  if (can("inventory") || can("shipping"))
     out.vouchers = await rows(db, "SELECT * FROM vouchers ORDER BY id DESC");
+  else if (can("receiving"))
+    out.vouchers = await rows(db, "SELECT * FROM vouchers WHERE type='in' ORDER BY id DESC");
   if (can("suppliers") || can("receiving") || can("products"))
     out.suppliers = await rows(db, "SELECT * FROM suppliers ORDER BY id");
   if (can("customers"))
@@ -936,7 +938,8 @@ function voucherPermission(u, type) {
   if (type === "adjust") owner(u);
   else if (type === "in") {
     // Mọi nhân viên chính thức đều được lập và xác nhận phiếu nhập hàng.
-    if (u?.role !== "owner" && u?.role !== "employee")
+    requireUser(u);
+    if (u.role !== "owner" && u.role !== "employee")
       fail("Chỉ nhân viên hoặc chủ cửa hàng được nhập hàng.", 403);
   } else
     permit(u, type === "transfer" ? "inventory" : "shipping");
