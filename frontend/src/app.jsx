@@ -334,11 +334,11 @@ Chọn Hủy để bỏ đơn đang làm.');
   if (loading) return <div className="app-loading"><BookOpen size={32} /> Đang mở PinkBook…</div>;
   if (!currentUser) return <Login initialError={authError} onLogin={async user => { setCurrentUser(user); setAuthError(''); try { await refreshPeople(); } catch (error) { setAuthError(error.message); } }} />;
 
-  const sectionPermission = { sach: 'products', banhang: 'orders', nhaphang: 'receiving', sokeo: 'inventory', khachhang: 'customers', thongke: 'orders' };
+  const sectionPermission = { sach: 'products', banhang: 'orders', nhaphang: 'receiving', khachhang: 'customers', thongke: 'orders' };
   const demoSections = ['trangchu', 'sach', 'banhang', 'nhaphang', 'sokeo', 'chamcong'];
   const visibleSections = currentUser.demo
     ? sections.filter(section => demoSections.includes(section.id))
-    : (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || (currentUser.role === 'employee' && !currentUser.demo)).filter(section => section.id !== 'sokeo' || (!currentUser.demo && (currentUser.role === 'owner' || currentUser.role === 'employee'))).filter(section => currentUser.role !== 'employee' || !sectionPermission[section.id] || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(sectionPermission[section.id])));
+    : (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || (currentUser.role === 'employee' && !currentUser.demo)).filter(section => section.id !== 'sokeo' || (currentUser.role === 'owner' || (currentUser.role === 'employee' && Array.isArray(currentUser.permissions) && ['products', 'inventory', 'receiving', 'shipping'].some(permission => currentUser.permissions.includes(permission))))).filter(section => currentUser.role !== 'employee' || !sectionPermission[section.id] || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(sectionPermission[section.id])));
   const active = visibleSections.find(section => section.id === activeTab) || visibleSections[0];
   if (!active) return <div className="app-loading">Tài khoản chưa được cấp quyền. Vui lòng liên hệ quản lý. <button onClick={logout}>Đăng xuất</button></div>;
   const initials = currentUser.name?.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase() || 'PB';
