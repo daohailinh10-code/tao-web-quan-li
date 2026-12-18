@@ -216,6 +216,25 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     assert.equal(afterCancel.orders.find(order => order.id === redeemedReceipt.id).status, 'cancelled');
     assert.equal(afterCancel.customers.find(user => user.id === customer.id).points, 5000);
     assert.equal(afterCancel.products.find(item => item.id === book.id).actual, 1);
+
+    // Nhân viên mặc định không có quyền receiving trong mảng permissions,
+    // nhưng vẫn phải xem và thực hiện được nhập hàng theo yêu cầu nghiệp vụ.
+    const employeeReceivingState = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: employeeCookie } })).json();
+    assert.ok(Array.isArray(employeeReceivingState.locations));
+    assert.ok(Array.isArray(employeeReceivingState.suppliers));
+    assert.ok(Array.isArray(employeeReceivingState.vouchers));
+    const employeeInboundDraft = await fetch(`${baseUrl}/api/action/voucher.save`, {
+      method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
+      body: JSON.stringify({ type: 'in', supplier_name: 'Nhà cung cấp kiểm thử', lines: [{ product_id: book.id, location_id: employeeReceivingState.locations[0].id, quantity: 2, cost: 30000 }] })
+    });
+    assert.equal(employeeInboundDraft.status, 200);
+    const employeeInbound = await employeeInboundDraft.json();
+    const employeeInboundConfirm = await fetch(`${baseUrl}/api/action/voucher.confirm`, {
+      method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
+      body: JSON.stringify({ id: employeeInbound.id })
+    });
+    assert.equal(employeeInboundConfirm.status, 200);
+    assert.match((await employeeInboundConfirm.json()).message, /cập nhật tồn kho/);
     const cancelAgain = await fetch(`${baseUrl}/api/action/pos.cancel`, {
       method: 'POST', headers: { ...mutationHeaders, Cookie: employeeCookie },
       body: JSON.stringify({ id: redeemedReceipt.id })
