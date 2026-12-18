@@ -153,7 +153,15 @@ export async function state(db, u) {
     settings,
   };
   if (!u) return out;
-  if (u.demo) return out;
+  if (u.demo) {
+    // Chế độ dùng thử chỉ cung cấp dữ liệu danh mục và kho để xem giao diện.
+    // Không trả hồ sơ khách hàng, hóa đơn thật hay dữ liệu nhân sự.
+    out.locations = await rows(db, "SELECT * FROM locations WHERE active=TRUE ORDER BY id");
+    out.stock = await rows(db, "SELECT * FROM stock ORDER BY product_id,location_id");
+    out.suppliers = await rows(db, "SELECT * FROM suppliers WHERE active=TRUE ORDER BY id");
+    out.vouchers = await rows(db, "SELECT * FROM vouchers WHERE type='in' AND status='confirmed' ORDER BY id DESC");
+    return out;
+  }
   if (u.role === "customer") {
     out.cart =
       (await one(db, "SELECT lines FROM carts WHERE user_id=$1", [u.id]))
