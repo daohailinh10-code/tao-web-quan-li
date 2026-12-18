@@ -335,7 +335,10 @@ Chọn Hủy để bỏ đơn đang làm.');
   if (!currentUser) return <Login initialError={authError} onLogin={async user => { setCurrentUser(user); setAuthError(''); try { await refreshPeople(); } catch (error) { setAuthError(error.message); } }} />;
 
   const sectionPermission = { sach: 'products', banhang: 'orders', nhaphang: 'receiving', sokeo: 'inventory', khachhang: 'customers', thongke: 'orders' };
-  const visibleSections = (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || (currentUser.role === 'employee' && !currentUser.demo)).filter(section => section.id !== 'sokeo' || (!currentUser.demo && (currentUser.role === 'owner' || currentUser.role === 'employee'))).filter(section => currentUser.role !== 'employee' || !sectionPermission[section.id] || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(sectionPermission[section.id])));
+  const demoSections = ['trangchu', 'sach', 'banhang', 'nhaphang', 'sokeo', 'chamcong'];
+  const visibleSections = currentUser.demo
+    ? sections.filter(section => demoSections.includes(section.id))
+    : (currentUser.role === 'owner' ? sections.filter(section => section.id !== 'chamcong') : sections.filter(section => section.id !== 'nhanvien' && (!currentUser.demo || section.id !== 'matkhau'))).filter(section => section.id !== 'nhaphang' || currentUser.role === 'owner' || (currentUser.role === 'employee' && !currentUser.demo)).filter(section => section.id !== 'sokeo' || (!currentUser.demo && (currentUser.role === 'owner' || currentUser.role === 'employee'))).filter(section => currentUser.role !== 'employee' || !sectionPermission[section.id] || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(sectionPermission[section.id])));
   const active = visibleSections.find(section => section.id === activeTab) || visibleSections[0];
   if (!active) return <div className="app-loading">Tài khoản chưa được cấp quyền. Vui lòng liên hệ quản lý. <button onClick={logout}>Đăng xuất</button></div>;
   const initials = currentUser.name?.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase() || 'PB';
@@ -377,7 +380,7 @@ Chọn Hủy để bỏ đơn đang làm.');
           {active.id === 'sokeo' && <ShelfWorkspace user={currentUser} />}
           {active.id === 'khachhang' && <QuanLyKhachHang customers={customers} refreshPeople={refreshPeople} request={request} canManage={!currentUser.demo} />}
           {active.id === 'nhanvien' && <><AccountApproval accounts={accounts} refreshPeople={refreshPeople} request={request} /><StaffWorkspace /></>}
-          {active.id === 'chamcong' && <StaffWorkspace self currentUser={currentUser} />}
+          {active.id === 'chamcong' && <StaffWorkspace self currentUser={currentUser} demo={currentUser.demo} />}
           {active.id === 'thongke' && <ThongKe books={books} invoices={invoices} customers={customers} employees={employees} />}
           {active.id === 'matkhau' && <ChangePassword onChanged={() => { setCurrentUser(null); setActiveTab('sach'); setAuthError('Đã đổi mật khẩu. Vui lòng đăng nhập lại.'); }} />}
         </main>
