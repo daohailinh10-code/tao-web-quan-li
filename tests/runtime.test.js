@@ -232,6 +232,8 @@ test('Node 22 chạy được đăng ký nhân viên, quản lý khách hàng v�
     const employeeState = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: employeeCookie } })).json();
     assert.equal(employeeState.customers.find(user => user.id === customer.id).name, 'Khách đã sửa');
     assert.equal(employeeState.users, undefined);
+    assert.ok(Array.isArray(employeeState.locations), 'Nhân viên có quyền xem sách phải xem được danh sách kệ');
+    assert.ok(Array.isArray(employeeState.stock), 'Nhân viên có quyền xem sách phải xem được tồn kho theo kệ');
 
     const movementResponse = await fetch(`${baseUrl}/api/action/movements`, { method: 'POST', headers: { ...mutationHeaders, Cookie: cookie }, body: JSON.stringify({ from: '2000-01-01', to: '2100-01-01' }) });
     assert.equal(movementResponse.status, 200);
